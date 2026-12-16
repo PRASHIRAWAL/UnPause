@@ -1,0 +1,79 @@
+﻿# Unpause
+**Pick up exactly where you left off.**
+
+A personal planner for interrupted work. The product hypothesis is that saving a concrete next action reduces the time it takes to restart a task. To evaluate it, compare the time from opening the app to starting meaningful work with and without a saved next action. No user study has been conducted yet.
+
+## Try the interview demo
+
+Create an account and select **Add 3 sample tasks**. Samples are ordinary private records you can edit or delete. With 30 minutes and Moderate energy, resume Eventify. Its 30-minute estimate has five minutes recorded. Pause with a new next action and reload. Change to 15 minutes and Low energy to see the lecture review instead. Return to 30 minutes and Moderate to resume Eventify.
+
+## Run locally
+
+Use Node.js 22.14+ and a running MongoDB instance. Run these commands from the repository root.
+
+```sh
+npm install
+npm run build
+npm start
+```
+
+Open http://localhost:3000. Express serves the bundled React frontend and the API. Rebuild after changing UI files. Optional local .env values follow.
+
+```dotenv
+MONGODB_URI=mongodb://127.0.0.1:27017/unpause
+PORT=3000
+```
+
+For Docker with persistent MongoDB storage use `docker compose up --build`. For HTTPS hosting set NODE_ENV=production to require Secure cookies and supply a private MongoDB connection string via environment settings. Keep credentials out of Git. Add login throttling and operational monitoring before public use.
+
+For a temporary local demo run `npm run build` then `npm run preview`. Open http://127.0.0.1:4173. This uses a Node HTTP adapter and volatile storage. Stopping the process clears all accounts and tasks.
+
+## Assignment coverage
+
+| Requirement | Implementation |
+| --- | --- |
+| Accounts | Registration, sign-in, logout, editable name and email, password change with current password |
+| Personal tasks | Create, view, edit, delete with confirmation, complete and reopen |
+| Fields | Title, description, priority and local due date/time stored as UTC |
+| Overview | Pending, completed, overdue and upcoming counts, status tabs, priority filter and text search |
+| Privacy | Every task query includes authenticated owner, never a client-selected account |
+| Stack | React TSX, CSS, esbuild, Node.js, Express and MongoDB |
+| Submission | Push this repository to GitHub and confirm reviewer access before submitting the link |
+
+## Design and schema
+
+```mermaid
+flowchart LR
+  UI[React app.tsx] --> Planner[plan.js]
+  UI -->|JSON and session cookie| Server[Express server.js]
+  Server --> API[api.js]
+  API --> Users[(MongoDB users)]
+  API --> Tasks[(MongoDB tasks)]
+```
+
+- **users** stores UUID _id, name, unique normalized email, salt, scrypt hash, hashed session and expiry. Sign-in replaces the previous session. Logout and password changes invalidate it. Cookies are HttpOnly and SameSite Strict with a seven-day lifetime.
+- **tasks** stores UUID _id, owner referencing users._id, title, description, priority, due, done, energy, minutes, spent in seconds, paused, notes, next, link and delays. The compound index covers owner and due. Mutations match both owner and task ID. There are no shared tasks or admin roles.
+- **plan.js** excludes completed tasks, exhausted estimates, tasks too long for the window and tasks above the selected energy. High, Medium and Low priority earn 3, 2 and 1 points. Overdue earns 4, otherwise due within 24 hours earns 2. Paused earns 3 and exact energy earns 1. Earlier deadlines break ties. Suggestions are alternatives for one focus session.
+- **Focus** offers three first-step prompts when stuck. Pause saves context and a required next action. Save or complete before closing the tab. Timing includes elapsed wall time through saving, including idle time. The completed list compares tracked minutes with estimates. Two or more deadline extensions trigger a review prompt. No automatic rescheduling occurs.
+
+## REST API
+
+Import Unpause.postman_collection.json. Set email and password locally, copy the created task _id to id and set newPassword for password changes. Use the cookie jar. Send application/json for writes, including an empty object for logout and delete. Paths below are relative to /api.
+
+| Method and path | Body or result |
+| --- | --- |
+| POST /register, POST /login | email and password (8–128 characters), plus name for registration. Returns profile and sets cookie |
+| GET /me, PUT /me | Read profile or replace name and email |
+| PUT /password, POST /logout | current and password for change, empty object for logout |
+| GET /tasks | All tasks of current user |
+| POST /tasks, PUT /tasks/:id | title, description, priority (Low/Medium/High), due (ISO), energy (Low/Moderate/High), minutes (1–1440), optional notes, next and link |
+| PATCH /tasks/:id | done boolean. For a timed session include seconds, notes, next and link. Pausing requires next |
+| DELETE /tasks/:id | Remove owned record |
+
+Errors use an error message field. Typical codes are 400 for invalid data, 401 for missing session or invalid credentials, 404 for an inaccessible task and 409 for duplicate email.
+
+## Tests
+
+Run `npm test` for planner and HTTP lifecycle tests using Node's test runner and the preview adapter. Set TEST_URL to a running Express origin to exercise a disposable MongoDB test database instead. Tests create accounts. For browser coverage start the preview, run `npx playwright install chromium`, then `npm run e2e`. The browser test checks pause, reload, resume and completion.
+
+The local build and preview API tests have passed. MongoDB integration, Docker and the Playwright test still require verification. No hosted demo or browser screenshots are included yet.

@@ -1,0 +1,222 @@
+﻿{
+  "info": {
+    "name": "Unpause",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:3000/api"
+    },
+    {
+      "key": "email",
+      "value": ""
+    },
+    {
+      "key": "password",
+      "value": ""
+    },
+    {
+      "key": "newPassword",
+      "value": ""
+    },
+    {
+      "key": "id",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "POST register",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/register",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Demo\",\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+        }
+      }
+    },
+    {
+      "name": "POST login",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/login",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"email\":\"{{email}}\",\"password\":\"{{password}}\"}"
+        }
+      }
+    },
+    {
+      "name": "GET me",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/me",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PUT me",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/me",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"name\":\"Demo user\",\"email\":\"{{email}}\"}"
+        }
+      }
+    },
+    {
+      "name": "GET tasks",
+      "request": {
+        "method": "GET",
+        "url": "{{base}}/tasks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "POST tasks",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/tasks",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Draft report\",\"description\":\"Outline\",\"minutes\":15,\"priority\":\"High\",\"energy\":\"Low\",\"due\":\"2030-10-11T08:30:00Z\"}"
+        }
+      }
+    },
+    {
+      "name": "PUT tasks/{{id}}",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/tasks/{{id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"title\":\"Draft report\",\"description\":\"Outline\",\"minutes\":15,\"priority\":\"High\",\"energy\":\"Low\",\"due\":\"2030-10-11T08:30:00Z\"}"
+        }
+      }
+    },
+    {
+      "name": "PATCH tasks/{{id}}",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base}}/tasks/{{id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"done\":false,\"seconds\":120,\"next\":\"Draft intro\"}"
+        }
+      }
+    },
+    {
+      "name": "PATCH tasks/{{id}}",
+      "request": {
+        "method": "PATCH",
+        "url": "{{base}}/tasks/{{id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"done\":true}"
+        }
+      }
+    },
+    {
+      "name": "DELETE tasks/{{id}}",
+      "request": {
+        "method": "DELETE",
+        "url": "{{base}}/tasks/{{id}}",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ]
+      }
+    },
+    {
+      "name": "PUT password",
+      "request": {
+        "method": "PUT",
+        "url": "{{base}}/password",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\"current\":\"{{password}}\",\"password\":\"{{newPassword}}\"}"
+        }
+      }
+    },
+    {
+      "name": "POST logout",
+      "request": {
+        "method": "POST",
+        "url": "{{base}}/logout",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{}"
+        }
+      }
+    }
+  ]
+}

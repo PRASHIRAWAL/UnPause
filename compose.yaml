@@ -1,0 +1,12 @@
+﻿services:
+  app:
+    build: .
+    ports: ["127.0.0.1:3000:3000"]
+    environment:
+      MONGODB_URI: mongodb://mongo:27017/unpause
+    depends_on: [mongo]
+  mongo:
+    image: mongo:7
+    volumes: ["data:/data/db"]
+volumes:
+  data: {}
