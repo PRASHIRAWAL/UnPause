@@ -5,7 +5,8 @@
   "scripts": {
     "build": "node build.js",
     "start": "node --env-file-if-exists=.env server.js",
-    "preview": "node preview.js",
+    "preview": "node build.js && node preview.js",
+    "local": "docker compose up --build -d --wait",
     "test": "node --test test.js",
     "e2e": "playwright test"
   },

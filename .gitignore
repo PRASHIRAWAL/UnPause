@@ -5,3 +5,10 @@ offline.cjs
 *.log
 dist-next/
 dist-live/
+.local/
+
+playwright-report/
+test-results/
+.env.*
+!.env.example
+*.sqlite*

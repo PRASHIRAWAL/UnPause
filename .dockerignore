@@ -3,3 +3,10 @@
 .env
 dist
 offline.cjs
+
+.local
+dist-*
+playwright-report
+test-results
+.env.*
+*.sqlite*

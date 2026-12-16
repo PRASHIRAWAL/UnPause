@@ -5,7 +5,7 @@ A personal planner for interrupted work. The product hypothesis is that saving a
 
 ## Plan with your own tasks
 
-The dashboard reads the browser's local date, clock and time zone. Calendar shows a Monday-to-Sunday week and the selected day's deadlines in chronological order. Planning insights compare saved focus time with estimates for completed tasks only. Accounts start empty. Existing records, including samples saved in earlier builds, remain ordinary editable tasks.
+The dashboard reads the browser's local date, clock and time zone. Calendar shows a full month and the selected day's deadlines in chronological order. Planning insights compare saved focus time with estimates for completed tasks only. Accounts start empty. Existing records, including samples saved in earlier builds, remain ordinary editable tasks.
 
 ## Run locally
 
@@ -24,9 +24,14 @@ MONGODB_URI=mongodb://127.0.0.1:27017/unpause
 PORT=3000
 ```
 
-For Docker with persistent MongoDB storage use `docker compose up --build`. For HTTPS hosting set NODE_ENV=production to require Secure cookies and supply a private MongoDB connection string via environment settings. Keep credentials out of Git. Add login throttling and operational monitoring before public use.
+With Docker Desktop running, use `npm run local` to build and start Express and MongoDB on localhost:3000. Compose waits for MongoDB to pass its health check. Use `docker compose stop` to stop both services without deleting the data volume. For HTTPS hosting set NODE_ENV=production to require Secure cookies and supply a private MongoDB connection string via environment settings. Keep credentials out of Git. Add login throttling and operational monitoring before public use.
 
-For a temporary local demo run `npm run build` then `npm run preview`. Open http://127.0.0.1:4173. This uses a Node HTTP adapter and volatile storage. Stopping the process clears all accounts and tasks.
+### Persistent preview without MongoDB
+
+Run `npm run preview` and open http://localhost:4176. The development HTTP adapter uses Node's built-in SQLite module. Node 22 may print an experimental warning. The database in `.local/unpause.sqlite` is private local data excluded from Git and Docker builds. Keep this file to retain accounts, sessions and tasks across restarts. Use the same host and port to keep your session cookie. The old in-memory preview and the MongoDB server each have separate data. No automatic migration occurs. For the internship submission use the MongoDB setup above.
+
+Press Ctrl+K (Command+K on Mac) to open task search. Arrow keys move through results and Enter opens the selected task. The focus dial displays elapsed minutes and seconds. The listening animation shows recognition status only.
+
 
 ## Assignment coverage
 
@@ -62,11 +67,11 @@ Import Unpause.postman_collection.json. Set email and password locally, copy the
 
 | Method and path | Body or result |
 | --- | --- |
-| POST /register, POST /login | email and password (8�128 characters), plus name for registration. Returns profile and sets cookie |
+| POST /register, POST /login | email and password (8–128 characters), plus name for registration. Returns profile and sets cookie |
 | GET /me, PUT /me | Read profile or replace name and email |
 | PUT /password, POST /logout | current and password for change, empty object for logout |
 | GET /tasks | All tasks of current user |
-| POST /tasks, PUT /tasks/:id | title, description, priority (Low/Medium/High), due (ISO), energy (Low/Moderate/High), minutes (1�1440), optional notes, next and link |
+| POST /tasks, PUT /tasks/:id | title, description, priority (Low/Medium/High), due (ISO), energy (Low/Moderate/High), minutes (1–1440), optional notes, next and link |
 | PATCH /tasks/:id | done boolean. For a timed session include seconds, notes, next and link. Pausing requires next |
 | DELETE /tasks/:id | Remove owned record |
 
@@ -81,9 +86,9 @@ The local build and preview API tests have passed. MongoDB integration, Docker a
 ## Planning an interrupted day
 
 - Quick add accepts trailing tokens such as `Finish report tomorrow at 6pm !high 45m`. Review the interpreted deadline before adding. Defaults are 15 minutes, Medium priority, Moderate energy and a deadline based on the current local time plus the estimate, rounded up to a minute. An explicit day without a time caps the deadline at 23:59 that day. Today shows unfinished work due on the local calendar day.
-- Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1�120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
-- Open Rescue my day, choose 5�720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
-- Workspace.tsx contains the dashboard controls. planning.js handles quick entry and recovery selection. For a second temporary preview, set PREVIEW_DIR to a separate output directory for both build and preview and set PREVIEW_PORT for the preview server.
+- Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1–120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
+- Open Rescue my day, choose 5–720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
+- Workspace.tsx contains the dashboard controls. planning.js handles quick entry and recovery selection. PREVIEW_DIR selects the bundle folder and PREVIEW_PORT overrides the port. Preview instances in one repository share the same SQLite file.
 
 ## Recurring tasks, calendar entry and undo
 
@@ -96,3 +101,11 @@ The local build and preview API tests have passed. MongoDB integration, Docker a
 The client uses hash navigation, so each page can be bookmarked without special server routes. Today (#/today) combines a daily progress ring, recommendations and overdue tasks. Tasks (#/tasks) includes the full list, text search and status filters. Calendar (#/calendar) shows a month, date picker and selected day agenda. Insights (#/insights) groups work by due date and compares tracked focus time with estimates.
 
 Pages.tsx contains the navigation and page components. The desktop sidebar becomes a bottom navigation bar on smaller screens. The interface respects the system reduced motion setting. Refresh an existing preview tab to load the new bundle.
+
+## Voice and bulk entry
+
+Choose **Voice add** next to New task. Start speaking, separate tasks with “next task”, then stop and choose Review tasks. Alternatively paste one task per line. Review the inferred fields, correct any mistakes and save the list. Removing a draft does not delete an existing task. Each confirmed task uses the ordinary authenticated creation endpoint. If a later request fails, successfully saved tasks are removed from the review.
+
+Example — “Finish report tomorrow at six PM, high priority, forty five minutes. Next task, call Mom Friday at noon.”
+
+The browser handles English speech recognition. Support varies and the browser may send audio to its recognition service. Use localhost or HTTPS and allow microphone access when prompted. Unpause never uploads audio to its own API. The transcript is parsed locally using rules in dictation.js. Recognized patterns include relative days, weekdays, named months, 12-hour times with AM/PM, 24-hour times with minutes, durations, priority, energy and daily or weekly repetition. Unclear phrasing may need correction. Drafts are discarded on close.

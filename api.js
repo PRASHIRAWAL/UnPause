@@ -44,7 +44,7 @@ function task(body){
   return {repeat,steps:checklist(body.steps),energy:body.energy,link,notes:field(body.notes??'',2000,0),next:field(body.next??'',300,0),title:field(body.title,120),description:field(body.description??'',2000,0),
     priority:body.priority,due:due.toISOString(),minutes:body.minutes}
 }
-export function api(db){
+export function api(db,readLegacy){
   const sessionName=process.env.PREVIEW_PORT?'sid'+Number(process.env.PREVIEW_PORT):'sid'
   const users=db.collection('users'), tasks=db.collection('tasks')
   return async (req,res)=>{
@@ -55,6 +55,22 @@ export function api(db){
     try{
       const body=req.body||{}, route=req.method+' '+req.url
       if(req.method!=='GET') check(req.headers['content-type']==='application/json')
+      if(route==='POST /transfer' && readLegacy){
+        const {user:old,tasks:records}=await readLegacy(req)
+        const details=profile(old)
+        check(details.email===field(body.email,254).toLowerCase(),'Use the email signed in on the old preview')
+        const token=randomBytes(32).toString('hex')
+        const user={_id:randomUUID(),...details,...await credentials(body.password),
+          session:digest(token),expires:Date.now()+604800000}
+        const copies=records.map(t=>{
+          check(Number.isSafeInteger(t.spent)&&t.spent>=0&&Number.isSafeInteger(t.delays)&&t.delays>=0)
+          return {...task(t),_id:randomUUID(),owner:user._id,purgeAt:null,
+            spent:t.spent,delays:t.delays,paused:t.paused===true,done:t.done===true}
+        })
+        db.importAccount(user,copies)
+        cookie(token)
+        return send(details)
+      }
       if(route==='POST /register'||route==='POST /login'){
         let user
         if(route.endsWith('register')){
@@ -146,8 +162,9 @@ export function api(db){
       check(result,'Task not found',404)
       send(true)
     }catch(e){
-      res.statusCode=e.code===11000?409:e.status||500
-      send({error:e.code===11000?'Email already registered':e.status?e.message:'Server error'})
+      const duplicate=e.code===11000 || e.errcode===2067
+      res.statusCode=duplicate?409:e.status||500
+      send({error:duplicate?'Email already registered':e.status?e.message:'Server error'})
     }
   }
 }

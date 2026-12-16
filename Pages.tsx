@@ -1,7 +1,7 @@
 import React from 'react'
 import {Sun, ListChecks, CalendarDays, ChartNoAxesColumn, LifeBuoy, ArrowUpRight, ChevronLeft, ChevronRight, Clock3, CheckCheck, CalendarClock} from 'lucide-react'
 import {dayKey,stats,weekOf} from './calendar'
-import {remaining} from './plan'
+
 import type {Task} from './app'
 
 const routes={Today:Sun,Tasks:ListChecks,Calendar:CalendarDays,Insights:ChartNoAxesColumn}
@@ -26,7 +26,7 @@ export function Navigation({page,launch,logo}:{page:Page,launch:()=>void,logo:Re
 export function Progress({tasks}:{tasks:Task[]}){
   const done=tasks.filter(t=>t.done).length
   const pct=tasks.length?Math.round(100*done/tasks.length):0
-  const left=tasks.reduce((sum,t)=>sum+(t.done?0:remaining(t)),0)
+
   return <section className="day-progress">
     <b>Due today</b>
     <div className="dial">
@@ -37,7 +37,7 @@ export function Progress({tasks}:{tasks:Task[]}){
       <strong>{pct}%</strong>
     </div>
     <b>{done} of {tasks.length} complete</b>
-    <div>{left?left+' min estimated left':tasks.length===done?'Nothing pending':'Review estimates'}</div>
+
   </section>
 }
 

@@ -1,12 +1,19 @@
-﻿services:
+services:
   app:
     build: .
     ports: ["127.0.0.1:3000:3000"]
     environment:
       MONGODB_URI: mongodb://mongo:27017/unpause
-    depends_on: [mongo]
+    depends_on:
+      mongo:
+        condition: service_healthy
   mongo:
     image: mongo:7
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand({ping:1})"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
     volumes: ["data:/data/db"]
 volumes:
   data: {}
