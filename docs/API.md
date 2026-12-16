@@ -7,6 +7,7 @@ Import the [Postman collection](Unpause.postman_collection.json). Set email and 
 | POST /register, POST /login | email and password (8–128 characters), plus name for registration. Returns profile and sets cookie |
 | GET /me, PUT /me | Read profile or replace name and email |
 | PUT /password, POST /logout | current and password for change, empty object for logout |
+| GET /tasks/:id | One active task belonging to the signed-in user. The API returns 404 for missing or deleted tasks and tasks owned by another user. |
 | GET /tasks | All tasks of current user |
 | POST /tasks, PUT /tasks/:id | title, description, priority (Low/Medium/High), due (ISO), energy (Low/Moderate/High), minutes (1–1440), optional notes, next and link |
 | PATCH /tasks/:id | done boolean. For a timed session include seconds, notes, next and link. Pausing requires next |

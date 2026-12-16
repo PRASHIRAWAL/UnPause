@@ -21,7 +21,8 @@ async function credentials(password){
   return {salt,hash:(await derive(password,salt,64)).toString('hex')}
 }
 async function verify(user,password){
-  const key=await derive(String(password),user?.salt || 'missing',64)
+  check(typeof password==='string' && password.length>=8 && password.length<=128,'Incorrect email or password',401)
+  const key=await derive(password,user?.salt || 'missing',64)
   check(user && timingSafeEqual(key,Buffer.from(user.hash,'hex')),'Incorrect email or password',401)
 }
 function checklist(steps=[]){
@@ -32,11 +33,12 @@ function checklist(steps=[]){
   })
 }
 function task(body){
+  check(typeof body.due==='string','Choose a due date and time')
   const due=new Date(body.due)
-  check(typeof body.due==='string' && Number.isFinite(+due),'Choose a due date and time')
+  check(Number.isFinite(+due),'Choose a due date and time')
   check(['High','Medium','Low'].includes(body.priority))
   check(Number.isInteger(body.minutes)&&body.minutes>0&&body.minutes<=1440,'Estimate 1–1440 minutes')
-    check(['Low','Moderate','High'].includes(body.energy))
+  check(['Low','Moderate','High'].includes(body.energy))
   const link=field(body.link??'',1000,0)
   check(!link || (/^https?:\/\//i.test(link)&&URL.canParse(link)),'Use an http or https link')
   const repeat=body.repeat??'Never'
@@ -54,7 +56,10 @@ export function api(db,readLegacy){
     const cookie=token=>res.setHeader('Set-Cookie',sessionName+'='+token+'; HttpOnly; Path=/; SameSite=Strict; Max-Age='+(token?604800:0)+(process.env.NODE_ENV==='production'?'; Secure':''))
     try{
       const body=req.body||{}, route=req.method+' '+req.url
-      if(req.method!=='GET') check(req.headers['content-type']==='application/json')
+      if(req.method!=='GET'){
+        check(/^application\/json(?:\s*;|$)/i.test(req.headers['content-type']||''))
+        check(typeof body==='object' && !Array.isArray(body))
+      }
       if(route==='POST /transfer' && readLegacy){
         const {user:old,tasks:records}=await readLegacy(req)
         const details=profile(old)
@@ -97,7 +102,7 @@ export function api(db,readLegacy){
           await verify(user,body.current)
           changes=await credentials(body.password)
         }
-        await users.updateOne(self,{$set:{...changes,session:null}})
+        check((await users.updateOne(self,{$set:{...changes,session:null,expires:0}})).matchedCount,'Sign in again',401)
         cookie('')
         return send(true)
       }
@@ -116,6 +121,11 @@ export function api(db,readLegacy){
       const id=req.url.match(/^\/tasks\/([a-f0-9-]+)$/)?.[1]
       check(id,'Not found',404)
       const filter={_id:id,owner,purgeAt:null}
+      if(req.method==='GET'){
+        const item=await tasks.findOne(filter)
+        check(item,'Task not found',404)
+        return send(item)
+      }
       if(req.method==='PATCH' && body.restore===true){
         const deleted=await tasks.findOne({_id:id,owner})
         check(deleted?.purgeAt>Date.now(),'Undo expired',404)
@@ -148,8 +158,9 @@ export function api(db,readLegacy){
         }
         // One stable child per occurrence makes retries and reopening idempotent.
         if(req.method==='PATCH' && body.done && !old.done && old.repeat && old.repeat!=='Never'){
+          check(typeof body.nextDue==='string','Choose a later occurrence')
           const due=new Date(body.nextDue)
-          check(typeof body.nextDue==='string' && due>new Date(old.due),'Choose a later occurrence')
+          check(due>new Date(old.due),'Choose a later occurrence')
           const childId=digest(owner+'-'+id)
           const child={...task({...old,due:due.toISOString()}),_id:childId,owner,purgeAt:null,
             next:'',notes:'',steps:old.steps.map(step=>({...step,done:false})),

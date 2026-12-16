@@ -10,8 +10,8 @@ jobs:
       TEST_URL: http://127.0.0.1:3000
       COMPOSE_PROJECT_NAME: unpause_ci
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7.0.1
+      - uses: actions/setup-node@v7.2.0
         with:
           node-version: 22
       - name: Install and build from a fresh checkout
@@ -20,6 +20,8 @@ jobs:
           npm run build
       - name: Run the preview and planner tests
         run: TEST_URL='' npm test
+      - name: Check Compose configuration
+        run: docker compose config --quiet
       - name: Start Express and MongoDB
         run: npm run local
       - name: Test user isolation and MongoDB persistence
@@ -27,10 +29,10 @@ jobs:
       - name: Install Chromium
         run: npx playwright install --with-deps chromium
       - name: Check desktop and mobile flows
-        run: npm run e2e
+        run: npm run e2e -- --reporter=line
       - name: Upload browser test images
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7.0.2
         with:
           name: unpause-browser-checks
           path: test-results/**/*.png

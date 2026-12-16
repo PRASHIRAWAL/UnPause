@@ -23,15 +23,28 @@ test('private task lifecycle across two accounts',async t=>{
   }
   const a={name:'Sam',email:crypto.randomUUID()+'@example.org',password:crypto.randomUUID()}
   await call('GET','tasks',undefined,401)
-  await call('POST','register',a)
+  assert.deepEqual(await call('POST','register',a),{name:a.name,email:a.email})
   const first=cookie
+  await call('POST','login',{...a,password:[a.password]},401)
+  await call('PUT','password',{current:[a.password],password:crypto.randomUUID()},401)
+  await call('POST','tasks',{...task,due:{toString:null}},400)
   const created=await call('POST','tasks',{...task,owner:'fake'})
+  assert.notEqual(created.owner,'fake')
   const path='tasks/'+created._id
+  assert.deepEqual(await call('GET',path),created)
   await call('POST','register',{...a,email:'b'+a.email})
   assert.deepEqual(await call('GET','tasks'),[])
   for(const m of ['PUT','PATCH','DELETE'])await call(m,path,{...task,done:true,owner:created.owner},404)
+  await call('GET',path,undefined,404)
+  await call('GET','tasks?owner='+created.owner,undefined,404)
+  const own=await call('POST','tasks',{...task,owner:created.owner,userId:created.owner,_id:created._id})
+  assert.notEqual(own.owner,created.owner)
+  assert.notEqual(own._id,created._id)
+  await call('PUT','tasks/'+own._id,{...task,owner:created.owner})
+  assert.deepEqual(await call('GET','tasks'),[own])
   const other=cookie
   cookie=first
+  assert.deepEqual(await call('GET','tasks'),[created])
   await call('PUT',path,{...task,steps:[{title:'',done:false}]},400)
   const steps=[{title:'Connect form',done:true}]
   await call('PATCH',path,{done:false,seconds:300,next:'Wire up form',steps})
@@ -43,9 +56,13 @@ test('private task lifecycle across two accounts',async t=>{
   assert.equal(saved.paused,true)
   for(const done of [true,false]){
     await call('PATCH',path,{done})
+    cookie=other
+    await call('PATCH',path,{done:!done,owner:created.owner},404)
+    cookie=first
     assert.equal((await call('GET','tasks'))[0].done,done)
   }
   await call('DELETE',path)
+  await call('GET',path,undefined,404)
   assert.deepEqual(await call('GET','tasks'),[])
   cookie=other
   await call('PATCH',path,{restore:true},404)
@@ -61,7 +78,14 @@ test('private task lifecycle across two accounts',async t=>{
   await call('GET','me',undefined,401)
   await call('POST','login',a,401)
   assert.equal((await call('POST','login',{...a,password})).name,'Updated')
+  const previous=cookie
+  await call('POST','login',{...a,password})
+  const replay=cookie
+  cookie=previous
+  await call('GET','tasks',undefined,401)
+  cookie=replay
   await call('POST','logout',{})
+  cookie=replay
   await call('GET','me',undefined,401)
 })
 
