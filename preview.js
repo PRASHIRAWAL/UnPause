@@ -1,0 +1,43 @@
+﻿import {createServer} from 'node:http'
+import {readFile} from 'node:fs/promises'
+import {api} from './api.js'
+
+// Ephemeral stand-in for the small MongoDB surface used by the API.
+function collection(){
+  const rows=new Map()
+  const matches=q=>[...rows.values()].filter(row=>Object.entries(q).every(([k,v])=>row[k]===v))
+  function save(row){
+    if(row.email && matches({email:row.email}).some(r=>r._id!==row._id))
+      throw Object.assign(Error(),{code:11000})
+    rows.set(row._id,row)
+  }
+  return {
+    insertOne:save,find:q=>({toArray:()=>matches(q)}),findOne:q=>matches(q)[0],
+    updateOne(q,update){
+      const row=matches(q)[0]
+      if(row)save({...row,...update.$set})
+      return {matchedCount:Number(!!row)}
+    },
+    deleteOne:q=>({deletedCount:Number(rows.delete(matches(q)[0]?._id))})
+  }
+}
+export function preview(){
+  const tables={tasks:collection(),users:collection()}
+  const handle=api({collection:key=>tables[key]})
+  return createServer(async(req,res)=>{
+    try{
+      if(req.url.startsWith('/api/')){
+        req.url=req.url.slice(4)
+        let data=''
+        for await(const chunk of req){data+=chunk;if(data.length>16384)throw Error()}
+        req.body=JSON.parse(data||'{}')
+        return await handle(req,res)
+      }
+      const type={'/':'text/html','/app.css':'text/css','/app.js':'text/javascript'}[req.url]
+      if(!type)throw Error()
+      res.setHeader('Content-Type',type+'; charset=utf-8')
+      res.end(await readFile('dist'+(req.url==='/'?'/index.html':req.url)))
+    }catch{res.writeHead(400).end()}
+  })
+}
+if(process.argv[1]?.endsWith('preview.js')) preview().listen(4173,'127.0.0.1')
