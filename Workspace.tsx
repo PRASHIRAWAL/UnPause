@@ -1,23 +1,8 @@
-﻿import React,{useState} from 'react'
-import {Plus,X,CalendarDays,Inbox,CheckCircle2,Clock3,CalendarClock,AlertCircle,LifeBuoy} from 'lucide-react'
+import React,{useState} from 'react'
+import {Plus,X} from 'lucide-react'
 import {parseQuick,rescue} from './planning'
 import {remaining,levels} from './plan'
 import type {Task} from './app'
-
-export function Sidebar({groups,filter,choose,launch}){
-  const icons=[Inbox,CalendarDays,Clock3,CalendarClock,AlertCircle,CheckCircle2]
-  const total=groups.All.length,done=groups.Completed.length
-  return <nav className="sidebar" aria-label="Task views">
-    <button className="rescue" onClick={launch}><LifeBuoy/>Rescue my day</button>
-    {Object.keys(groups).map((name,i)=>{
-      const Icon=icons[i]
-      return <button key={name} aria-pressed={filter===name} onClick={()=>choose(name)}>
-        <Icon/>{name}<b>{groups[name].length}</b>
-      </button>
-    })}
-    <aside>{done} of {total} complete<progress max={total||1} value={done}/></aside>
-  </nav>
-}
 
 export function QuickAdd({create,busy}){
   const [value,set]=useState('')

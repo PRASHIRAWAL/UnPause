@@ -21,3 +21,22 @@ test('resume context survives reload',async({page})=>{
   await page.locator('dialog').getByRole('button',{name:'Complete',exact:true}).click()
   await expect(page.locator('.done')).toHaveCount(1)
 })
+
+test('mobile page navigation supports history and reduced motion',async({page})=>{
+  await page.setViewportSize({width:375,height:812})
+  await page.emulateMedia({reducedMotion:'reduce'})
+  await page.goto(process.env.TEST_URL||'http://127.0.0.1:4173')
+  await page.getByText('New here? Create account').click()
+  await page.getByLabel('Name').fill('Planner')
+  await page.getByLabel('Email').fill(crypto.randomUUID()+'@example.org')
+  await page.getByLabel('Password').fill(crypto.randomUUID())
+  await page.getByRole('button',{name:'Create account'}).click()
+  for(const [name,selector] of Object.entries({Today:'.day-progress',Tasks:'.tabs',Calendar:'.month',Insights:'.report'})){
+    await page.getByRole('link',{name,exact:true}).click()
+    await expect(page.locator(selector)).toBeVisible()
+    await expect(page.locator('.board')).toHaveCSS('animation-name','none')
+    expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
+  }
+  await page.goBack()
+  await expect(page.locator('.month')).toBeVisible()
+})

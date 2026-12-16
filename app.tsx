@@ -3,9 +3,10 @@ import {createRoot} from 'react-dom/client'
 import {Play,Pause,Plus,UserRound,LogOut,Search,Check,Circle,Pencil,Trash2,X,Shuffle,Moon,Sun,Clock3,Leaf,Zap,Flame,ArrowUpRight} from 'lucide-react'
 import {remaining,plan,levels,overdue} from './plan'
 import './style.css'
-import {Sidebar,QuickAdd,Steps,Recovery} from './Workspace'
+import {QuickAdd,Steps,Recovery} from './Workspace'
 import './workspace.css'
-import {Week,Insights} from './CalendarView'
+import {Navigation,Progress,Report,Month,currentPage} from './Pages'
+import './design.css'
 import {dayKey,nextDue,dueOn} from './calendar'
 import {parseQuick} from './planning'
 
@@ -41,7 +42,23 @@ function App(){
   const [budget,A]=useState(30),[energy,H]=useState('Moderate'),[index,I]=useState(0)
   const [filter,F]=useState('All'),[query,Q]=useState(''),[priority,P]=useState('Any priority')
   const [dark,K]=useState(localStorage.theme==='dark'),[now,N]=useState(Date.now())
-  const [calendar,showCalendar]=useState(false)
+  const [page,setPage]=useState(currentPage)
+  const calendar=page==='Calendar',home=page==='Today'
+  const [notice,announce]=useState('')
+  useEffect(()=>{
+    const navigate=()=>{
+      setPage(currentPage());Q('');P('Any priority');F('All')
+      window.scrollTo(0,0)
+    }
+    window.addEventListener('hashchange',navigate)
+    return ()=>window.removeEventListener('hashchange',navigate)
+  },[])
+  useEffect(()=>{document.title='Unpause | '+page},[page])
+  useEffect(()=>{
+    if(!notice)return
+    const timer=setTimeout(()=>announce(''),2300)
+    return ()=>clearTimeout(timer)
+  },[notice])
   const [date,selectDate]=useState('')
   const [removed,setRemoved]=useState<{task:Task,until:number}[]>([])
   const [queue,setQueue]=useState<string[]>([])
@@ -51,7 +68,7 @@ function App(){
     try{await fn()}catch(e){E((e as Error).message)}finally{B(false)}
   }
   function reset(){
-    setRemoved([]);showCalendar(false);selectDate('');setQueue([]);U(null);T([]);D(blank());M('');Q('');F('All');P('Any priority');R(false);I(0);A(30);H('Moderate')
+    setRemoved([]);announce('');location.hash='/today';selectDate('');setQueue([]);U(null);T([]);D(blank());M('');Q('');F('All');P('Any priority');R(false);I(0);A(30);H('Moderate')
   }
   async function reload(){T(await api('tasks'));N(Date.now())}
   useEffect(()=>{
@@ -83,7 +100,8 @@ function App(){
   const groups={All:tasks,Today:tasks.filter(t=>!t.done&&new Date(t.due).toDateString()===new Date(now).toDateString()),Pending:tasks.filter(t=>!t.done),Upcoming:tasks.filter(t=>!t.done&&!overdue(t,now)),Overdue:tasks.filter(t=>overdue(t,now)),Completed:tasks.filter(t=>t.done)}
   const today=dayKey(now)
   const selected=date||today
-  const shown=(calendar?tasks.filter(t=>dayKey(t.due)===selected):groups[filter as keyof typeof groups]).filter(t=>(priority==='Any priority'||t.priority===priority)&&[t.title,t.description,t.next,t.notes,...(t.steps||[]).map(s=>s.title)].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>(calendar?0:Number(a.done)-Number(b.done))||a.due.localeCompare(b.due))
+  const daily=tasks.filter(t=>dayKey(t.due)===today)
+  const shown=(home?tasks.filter(t=>dayKey(t.due)===today||overdue(t,now)):calendar?tasks.filter(t=>dayKey(t.due)===selected):groups[filter as keyof typeof groups]).filter(t=>(priority==='Any priority'||t.priority===priority)&&[t.title,t.description,t.next,t.notes,...(t.steps||[]).map(s=>s.title)].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>(calendar?0:Number(a.done)-Number(b.done))||a.due.localeCompare(b.due))
   function open(view:string,t=blank()){
     if(view==='New task'&&calendar)t.due=dueOn(selected)
     D(t);M(view);E('');G(false);S(Date.now())}
@@ -100,6 +118,11 @@ function App(){
         setTimeout(()=>setRemoved(list=>list.filter(r=>r.until!==until||r.task._id!==t._id)),30000)
       }
       if(method==='POST'){Q('');P('Any priority');F('All');if(calendar)selectDate(dayKey(t.due))}
+      if(method==='PATCH'&&(data as {done?:boolean})?.done)announce(repeating?'Completed · Next task scheduled':'Task completed')
+      if(method==='POST'){
+        announce('Task added')
+        if(page==='Insights'||(home&&dayKey(t.due)!==today))location.hash='/tasks'
+      }
       M('');I(0);await reload()
     })
   }
@@ -110,25 +133,31 @@ function App(){
     <label>Next action<input required={modal==='Pause'} maxLength={300} value={task.next} onChange={e=>update('next',e.target.value)} placeholder="e.g. Connect the form to the API"/></label>
     <label>Resource link<input type="url" value={task.link} onChange={e=>update('link',e.target.value)} placeholder="https://…"/></label></>
   const hour=new Date(now).getHours()
-  return <main className={dark?'dark':''}><header>{logo}<div>{theme}<button title="Profile" onClick={()=>open('Profile')}><UserRound/>{user.name.split(' ')[0]}</button><button title="Sign out" onClick={()=>run(async()=>{await api('logout','POST');reset()})}><LogOut/></button></div></header>
-  <section className="workspace">
-  <Sidebar groups={groups} filter={calendar?"":filter} choose={name=>{showCalendar(false);F(name);Q('');P('Any priority')}} launch={()=>open('Rescue my day')}/>
-  <div className="board">
+  return <main className={'shell '+(dark?'dark':'')}>
+  <Navigation logo={logo} page={page} launch={()=>open('Rescue my day')}/>
+  <div className="content">
+  <header><div className="mobile-brand">{logo}</div>
   <time className="clock" dateTime={new Date(now).toISOString()}><Clock3/>{new Date(now).toLocaleString(undefined,{weekday:'short',day:'numeric',month:'short',year:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit',timeZoneName:'short'})}</time>
-  <div className="spread"><h1>Good {hour<12?'morning':hour<17?'afternoon':'evening'}, {user.name.split(' ')[0]}.</h1><button className="primary" onClick={()=>open('New task')}><Plus/>New task</button></div>
-  <QuickAdd busy={busy} create={async draft=>{
+  <div>{theme}<button title="Profile" onClick={()=>open('Profile')}><UserRound/>{user.name.split(' ')[0]}</button><button title="Sign out" onClick={()=>run(async()=>{await api('logout','POST');reset()})}><LogOut/></button></div></header>
+  <div className="board" key={page}>
+  <div className="spread heading"><h1>{home?'Good '+(hour<12?'morning':hour<17?'afternoon':'evening')+', '+user.name.split(' ')[0]+'.':page}</h1><button className="primary" onClick={()=>open('New task')}><Plus/>New task</button></div>
+  {!modal&&alert}
+  {page==='Insights'?<Report tasks={tasks} today={today} edit={t=>open('Edit task',t)}/>:<>
+  {!calendar&&<QuickAdd busy={busy} create={async draft=>{
     let ok=false
     await run(async()=>{
       await api('tasks','POST',{...blank(),...draft})
-      ok=true;showCalendar(false);F('All');Q('');P('Any priority');I(0);await reload()
+      ok=true;announce('Task added');if(home&&dayKey(draft.due)!==today)location.hash='/tasks';F('All');Q('');P('Any priority');I(0);await reload()
     })
     return ok
-  }}/>
+  }}/>}
+  {home&&<>
   {!!active.length&&<section className="queue"><div className="spread"><b>Recovery plan · {active.length} left</b><button onClick={()=>setQueue([])}>End plan</button></div>
   {active.map((t,i)=><button key={t._id} onClick={()=>open('Focus',t)}><Play/>{i+1}. {t.title}</button>)}</section>}
   <div className="settings"><div><Clock3/>I have {[15,30,60].map(n=><button key={n} aria-pressed={budget===n} onClick={()=>{A(n);I(0)}}>{n} min</button>)}</div>
   <div>My energy {levels.map((l,i)=><button key={l} aria-pressed={energy===l} onClick={()=>{H(l);I(0)}}>{[<Leaf/>,<Zap/>,<Flame/>][i]}{l}</button>)}</div></div>
-  <article><Landscape/>{pick?<><small>{pick.paused?'PICK UP WHERE YOU LEFT OFF':'SUGGESTED FOR YOU'}</small><h2>{pick.title}</h2>
+  <div className="feature">
+  <article key={pick?._id||'empty'}><Landscape/>{pick?<><small>{pick.paused?'PICK UP WHERE YOU LEFT OFF':'SUGGESTED FOR YOU'}</small><h2>{pick.title}</h2>
   <div>{remaining(pick)} min left · {pick.energy} energy · {pick.priority} priority {overdue(pick,now)?'· Overdue':Date.parse(pick.due)-now<=86400000?'· Due soon':''}</div>
   {context(pick)}<div className="actions"><button className="bright" onClick={()=>open('Focus',pick)}><Play/>{pick.paused?'Resume task':'Start focus'}</button>
   {picks.length>1&&<button onClick={()=>I(index+1)}><Shuffle/>Suggest another</button>}</div></>:<>
@@ -136,18 +165,15 @@ function App(){
   <p>{groups.Pending.length?'Try more time, change your energy or split a task into a smaller step.':'Give your next task a time estimate to get a suggestion.'}</p>
   <button className="bright" onClick={()=>open('New task')}><Plus/>Add a task</button>
   </>}</article>
-  {!modal&&alert}
-  <Insights tasks={tasks}/>
-  <div className="view-switch">
-    <button aria-pressed={!calendar} onClick={()=>showCalendar(false)}>List</button>
-    <button aria-pressed={calendar} onClick={()=>{showCalendar(true);Q('');P('Any priority')}}>Calendar</button>
-  </div>
-  {calendar&&<Week tasks={tasks} today={today} selected={selected} choose={key=>selectDate(key===today?'':key)}/>}
-  <div className="spread"><h2>{calendar?new Date(selected+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):filter==='All'?'My tasks':filter}</h2><div><label className="search"><Search/><input placeholder="Search tasks" value={query} onChange={e=>Q(e.target.value)}/></label><select aria-label="Priority filter" value={priority} onChange={e=>P(e.target.value)}>{['Any priority','High','Medium','Low'].map(p=><option key={p}>{p}</option>)}</select></div></div>
+  <Progress tasks={daily}/>
+  </div></>}
+  {calendar&&<Month tasks={tasks} today={today} selected={selected} choose={key=>selectDate(key===today?'':key)}/>}
+  {page==='Tasks'&&<div className="tabs">{Object.entries(groups).map(([name,list])=><button key={name} aria-pressed={filter===name} onClick={()=>F(name)}>{name} {list.length}</button>)}</div>}
+  <div className="spread"><h2>{calendar?new Date(selected+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):home?'Today & overdue':filter==='All'?'All tasks':filter}</h2><div><label className="search"><Search/><input placeholder="Search tasks" value={query} onChange={e=>Q(e.target.value)}/></label><select aria-label="Priority filter" value={priority} onChange={e=>P(e.target.value)}>{['Any priority','High','Medium','Low'].map(p=><option key={p}>{p}</option>)}</select></div></div>
 
   {calendar&&<button className="day-add" onClick={()=>open('New task')}><Plus/>Add a task for {new Date(selected+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})}</button>}
-  {!shown.length&&<p>{calendar&&!query&&priority==='Any priority'?'No deadlines on this day.':tasks.length?'No tasks match this view.':'Your tasks will appear here.'}</p>}
-  {shown.map(t=><div key={t._id} className="row">
+  {!shown.length&&<p>{calendar&&!query&&priority==='Any priority'?'No deadlines on this day.':home&&!query&&priority==='Any priority'?'No deadlines left for today.':tasks.length?'No tasks match this view.':'Your tasks will appear here.'}</p>}
+  {shown.map(t=><div key={t._id} className={t.done?"row finished":"row"}>
     <button disabled={busy} title={t.done?'Reopen':'Complete'} onClick={()=>save(t,'PATCH',{done:!t.done})}>{t.done?<Check/>:<Circle/>}</button>
     <section><button className={t.done?'done':''} onClick={()=>open('Edit task',t)}>{t.title}</button>
     <aside className={overdue(t,now)?'late':''}>{t.paused?'Paused · ':''}{overdue(t,now)?'Overdue · ':''}{new Date(t.due).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})} · {t.done?(t.spent?Math.ceil(t.spent/60)+' min tracked vs '+t.minutes+' planned':'Time untracked'):remaining(t)?remaining(t)+' min left · '+t.energy+' energy':'Estimate used up · Edit total minutes'}</aside>
@@ -156,7 +182,9 @@ function App(){
     {!t.done&&t.delays>=2&&<button onClick={()=>open('Edit task',t)}>Moved {t.delays} times. Shrink the next step or rethink the deadline →</button>}</section>
     <span className={t.priority}>{t.priority}</span>
     {!t.done&&<button title="Focus" onClick={()=>open('Focus',t)}><Play/></button>}
-    <button title="Edit" onClick={()=>open('Edit task',t)}><Pencil/></button><button title="Delete" onClick={()=>open('Delete',t)}><Trash2/></button></div>)}</div></section>
+    <button title="Edit" onClick={()=>open('Edit task',t)}><Pencil/></button><button title="Delete" onClick={()=>open('Delete',t)}><Trash2/></button></div>)}</>}
+  </div></div>
+  {notice&&<div className="notice" role="status"><Check/>{notice}</div>}
   {!!removed.length&&<div className="undo-stack" aria-live="polite">
     {removed.map(({task:t,until})=><div key={t._id}>
       <strong>Deleted “{t.title}”</strong>
@@ -167,9 +195,10 @@ function App(){
       })}>Undo ({Math.max(0,Math.ceil((until-now)/1000))}s)</button>
     </div>)}
   </div>}
-  {modal&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={e=>{e.preventDefault();if(modal==='Pause')M('Focus');else if(modal!=='Focus')M('')}}>
+  {modal&&<dialog aria-label={modal} className={modal==="Focus"?"focus-dialog":""} ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={e=>{e.preventDefault();if(modal==='Pause')M('Focus');else if(modal!=='Focus')M('')}}>
   <div className="spread"><h2>{modal}</h2>{modal==='Focus'?<Timer start={start}/>:<button title="Close" onClick={()=>{M(modal==='Pause'?'Focus':'');E('')}}><X/></button>}</div>{alert}
   {modal==='Rescue my day'?<Recovery tasks={tasks} now={now} budget={budget} energy={energy} active={!!active.length} start={list=>{
+    if(list.length)location.hash="/today"
     setQueue(list.map(t=>t._id))
     if(list.length)open('Focus',list[0]);else M('')
   }}/>:modal==='Profile'?<>{['Profile','Password'].map(mode=><form key={mode} onSubmit={e=>{
