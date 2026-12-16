@@ -1,5 +1,5 @@
 import {test,expect} from '@playwright/test'
-test('resume context survives reload',async({page})=>{
+test('resume context survives reload',async({page},testInfo)=>{
   await page.goto(process.env.TEST_URL||'http://localhost:4176')
   const click=name=>page.getByRole('button',{name,exact:true}).click()
   await click('New here? Create account')
@@ -7,7 +7,7 @@ test('resume context survives reload',async({page})=>{
   await page.getByLabel('Email').fill(crypto.randomUUID()+'@example.org')
   await page.getByLabel('Password').fill(crypto.randomUUID())
   await click('Create account')
-  await page.getByLabel('Quick add').fill('Write report 15m')
+  await page.getByLabel('Quick add').fill('Write report today 15m')
   await click('Add')
   await expect(page.locator('.row')).toHaveCount(1)
   await click('Start focus')
@@ -16,13 +16,16 @@ test('resume context survives reload',async({page})=>{
   await click('Save stopping point')
   await expect(page.locator('article')).toContainText('Test registration')
   await page.reload()
+  await expect(page.locator('article')).toContainText('Test registration')
+  await page.screenshot({path:testInfo.outputPath('today.png'),fullPage:true,animations:'disabled'})
   await click('Resume task')
   await expect(page.locator('dialog')).toContainText('Test registration')
+  await page.screenshot({path:testInfo.outputPath('focus.png'),animations:'disabled'})
   await page.locator('dialog').getByRole('button',{name:'Complete',exact:true}).click()
   await expect(page.locator('.done')).toHaveCount(1)
 })
 
-test('mobile page navigation supports history and reduced motion',async({page})=>{
+test('mobile page navigation supports history and reduced motion',async({page},testInfo)=>{
   await page.setViewportSize({width:375,height:812})
   await page.emulateMedia({reducedMotion:'reduce'})
   await page.goto(process.env.TEST_URL||'http://localhost:4176')
@@ -34,6 +37,7 @@ test('mobile page navigation supports history and reduced motion',async({page})=
   for(const [name,selector] of Object.entries({Today:'.day-progress',Tasks:'.tabs',Calendar:'.month',Insights:'.report'})){
     await page.getByRole('link',{name,exact:true}).click()
     await expect(page.locator(selector)).toBeVisible()
+    await page.screenshot({path:testInfo.outputPath('mobile-'+name+'.png'),fullPage:true,animations:'disabled'})
     await expect(page.locator('.board')).toHaveCSS('animation-name','none')
     expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBeLessThanOrEqual(375)
   }
@@ -41,7 +45,7 @@ test('mobile page navigation supports history and reduced motion',async({page})=
   await expect(page.locator('.month')).toBeVisible()
 })
 
-test('dictation creates editable drafts before any write',async({page})=>{
+test('dictation creates editable drafts before any write',async({page},testInfo)=>{
   await page.addInitScript(()=>{
     window.SpeechRecognition=class {
       start(){
@@ -67,6 +71,7 @@ test('dictation creates editable drafts before any write',async({page})=>{
   await click('Stop listening')
   await click('Review tasks')
   await expect(page.locator('dialog fieldset')).toHaveCount(2)
+  await page.screenshot({path:testInfo.outputPath('voice-review.png'),fullPage:true,animations:'disabled'})
   await page.getByLabel('Title',{exact:true}).first().fill('Call home')
   await page.getByTitle('Remove draft').last().click()
   expect(writes).toBe(0)

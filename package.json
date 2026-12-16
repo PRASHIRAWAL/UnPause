@@ -8,7 +8,8 @@
     "preview": "node build.js && node preview.js",
     "local": "docker compose up --build -d --wait",
     "test": "node --test test.js",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "verify:mongo": "node verify-mongo.js"
   },
   "dependencies": {
     "express": "^5.1.0",

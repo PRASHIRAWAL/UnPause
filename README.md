@@ -1,13 +1,27 @@
 # Unpause
 **Pick up exactly where you left off.**
 
-A personal planner for interrupted work. The product hypothesis is that saving a concrete next action reduces the time it takes to restart a task. To evaluate it, compare the time from opening the app to starting meaningful work with and without a saved next action. No user study has been conducted yet.
+Unpause is a private task planner built with React, Node.js, Express and MongoDB. When work gets interrupted, save a stopping point, a concrete next action and a resource link. The next time you sign in, resume with that context or choose a task that fits your available time and energy.
+
+## Two-minute walkthrough
+
+1. Create an account. In Quick Add, enter `Write project proposal today 25m`.
+2. Start focus, then choose **Pause & save**. Enter a next action such as “Compare the two estimates” and save.
+3. Reload the page. Check the saved action on Today and select **Resume task**. Complete it, then reopen it from Tasks.
+4. Open the app in a private window and register a second account. Its Tasks view starts empty.
+5. Try **Voice add** with a pasted list or supported browser microphone. Review the drafts before saving.
 
 ## Plan with your own tasks
 
 The dashboard reads the browser's local date, clock and time zone. Calendar shows a full month and the selected day's deadlines in chronological order. Planning insights compare saved focus time with estimates for completed tasks only. Accounts start empty. Existing records, including samples saved in earlier builds, remain ordinary editable tasks.
 
-## Run locally
+## Run the Express and MongoDB app
+
+### Docker Compose
+
+With Docker Desktop running, run `docker compose up --build -d --wait` from the repository root. Open http://localhost:3000. Compose builds the frontend, runs Express and waits for MongoDB to pass its health check. No Atlas account or .env file is required. Run `docker compose stop` to stop the app and retain the MongoDB volume.
+
+### Local Node.js and MongoDB
 
 Use Node.js 22.14+ and a running MongoDB instance. Run these commands from the repository root.
 
@@ -24,7 +38,7 @@ MONGODB_URI=mongodb://127.0.0.1:27017/unpause
 PORT=3000
 ```
 
-With Docker Desktop running, use `npm run local` to build and start Express and MongoDB on localhost:3000. Compose waits for MongoDB to pass its health check. Use `docker compose stop` to stop both services without deleting the data volume. For HTTPS hosting set NODE_ENV=production to require Secure cookies and supply a private MongoDB connection string via environment settings. Keep credentials out of Git. Add login throttling and operational monitoring before public use.
+For HTTPS hosting set NODE_ENV=production to require Secure cookies and supply a private MongoDB connection string via environment settings. Keep credentials out of Git. Add login throttling and operational monitoring before public use.
 
 ### Persistent preview without MongoDB
 
@@ -43,7 +57,6 @@ Press Ctrl+K (Command+K on Mac) to open task search. Arrow keys move through res
 | Overview | Pending, completed, overdue and upcoming counts, status tabs, priority filter and text search |
 | Privacy | Every task query includes authenticated owner, never a client-selected account |
 | Stack | React TSX, CSS, esbuild, Node.js, Express and MongoDB |
-| Submission | Push this repository to GitHub and confirm reviewer access before submitting the link |
 
 ## Design and schema
 
@@ -79,9 +92,21 @@ Errors use an error message field. Typical codes are 400 for invalid data, 401 f
 
 ## Tests
 
-Run `npm test` for planner and HTTP lifecycle tests using Node's test runner and the preview adapter. Set TEST_URL to a running Express origin to exercise a disposable MongoDB test database instead. Tests create accounts. For browser coverage start the preview, run `npx playwright install chromium`, then `npm run e2e`. The browser test checks pause, reload, resume and completion.
+Run `npm test` for the planner, dictation, persistence and task privacy tests. By default they use temporary SQLite databases. When TEST_URL points at an Express test server, the HTTP lifecycle and recurrence tests exercise its MongoDB data. Tests create accounts, so use a dedicated database.
 
-The local build and preview API tests have passed. MongoDB integration, Docker and the Playwright test still require verification. No hosted demo or browser screenshots are included yet.
+The [verification workflow](.github/workflows/verify.yml) builds a fresh checkout and checks the main app against MongoDB. It tests access from a second account, restarts the Express and database containers, then checks the session, login and saved task. Playwright exercises desktop and mobile flows and captures screenshots in the **unpause-browser-checks** artifact. The speech test supplies simulated recognition results. Microphone accuracy requires a separate manual check.
+
+To reproduce the integration checks in PowerShell, install dependencies first and make port 3000 available. Run the following in a fresh terminal. The verification script restarts only the designated Compose test project.
+
+```powershell
+$env:COMPOSE_PROJECT_NAME = "unpause_test"
+$env:TEST_URL = "http://127.0.0.1:3000"
+npm run local
+npm run verify:mongo
+npx playwright install chromium
+npm run e2e
+docker compose stop
+```
 
 ## Planning an interrupted day
 

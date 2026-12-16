@@ -1,0 +1,43 @@
+name: Verify Unpause
+on: [push, pull_request, workflow_dispatch]
+permissions:
+  contents: read
+jobs:
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      TEST_URL: http://127.0.0.1:3000
+      COMPOSE_PROJECT_NAME: unpause_ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install and build from a fresh checkout
+        run: |
+          npm install --no-audit --no-fund
+          npm run build
+      - name: Run the preview and planner tests
+        run: TEST_URL='' npm test
+      - name: Start Express and MongoDB
+        run: npm run local
+      - name: Test user isolation and MongoDB persistence
+        run: npm run verify:mongo
+      - name: Install Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Check desktop and mobile flows
+        run: npm run e2e
+      - name: Upload browser test images
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: unpause-browser-checks
+          path: test-results/**/*.png
+          if-no-files-found: ignore
+      - name: Print service logs on failure
+        if: failure()
+        run: docker compose logs --tail 80
+      - name: Stop disposable services
+        if: always()
+        run: docker compose down
