@@ -1,11 +1,11 @@
-ï»¿# Unpause
+# Unpause
 **Pick up exactly where you left off.**
 
 A personal planner for interrupted work. The product hypothesis is that saving a concrete next action reduces the time it takes to restart a task. To evaluate it, compare the time from opening the app to starting meaningful work with and without a saved next action. No user study has been conducted yet.
 
-## Try the interview demo
+## Plan with your own tasks
 
-Create an account and select **Add 3 sample tasks**. Samples are ordinary private records you can edit or delete. With 30 minutes and Moderate energy, resume Eventify. Its 30-minute estimate has five minutes recorded. Pause with a new next action and reload. Change to 15 minutes and Low energy to see the lecture review instead. Return to 30 minutes and Moderate to resume Eventify.
+The dashboard reads the browser's local date, clock and time zone. Calendar shows a Monday-to-Sunday week and the selected day's deadlines in chronological order. Planning insights compare saved focus time with estimates for completed tasks only. Accounts start empty. Existing records, including samples saved in earlier builds, remain ordinary editable tasks.
 
 ## Run locally
 
@@ -62,11 +62,11 @@ Import Unpause.postman_collection.json. Set email and password locally, copy the
 
 | Method and path | Body or result |
 | --- | --- |
-| POST /register, POST /login | email and password (8â€“128 characters), plus name for registration. Returns profile and sets cookie |
+| POST /register, POST /login | email and password (8–128 characters), plus name for registration. Returns profile and sets cookie |
 | GET /me, PUT /me | Read profile or replace name and email |
 | PUT /password, POST /logout | current and password for change, empty object for logout |
 | GET /tasks | All tasks of current user |
-| POST /tasks, PUT /tasks/:id | title, description, priority (Low/Medium/High), due (ISO), energy (Low/Moderate/High), minutes (1â€“1440), optional notes, next and link |
+| POST /tasks, PUT /tasks/:id | title, description, priority (Low/Medium/High), due (ISO), energy (Low/Moderate/High), minutes (1–1440), optional notes, next and link |
 | PATCH /tasks/:id | done boolean. For a timed session include seconds, notes, next and link. Pausing requires next |
 | DELETE /tasks/:id | Remove owned record |
 
@@ -80,7 +80,7 @@ The local build and preview API tests have passed. MongoDB integration, Docker a
 
 ## Planning an interrupted day
 
-- Quick add accepts trailing tokens such as `Finish report tomorrow at 6pm !high 45m`. Review the interpreted deadline before adding. Defaults are 15 minutes, Medium priority, Moderate energy and the next local 6 pm. Today shows unfinished work due on the local calendar day.
-- Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1â€“120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
-- Open Rescue my day, choose 5â€“720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
+- Quick add accepts trailing tokens such as `Finish report tomorrow at 6pm !high 45m`. Review the interpreted deadline before adding. Defaults are 15 minutes, Medium priority, Moderate energy and a deadline based on the current local time plus the estimate, rounded up to a minute. An explicit day without a time caps the deadline at 23:59 that day. Today shows unfinished work due on the local calendar day.
+- Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1–120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
+- Open Rescue my day, choose 5–720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
 - Workspace.tsx contains the dashboard controls. planning.js handles quick entry and recovery selection. For a second temporary preview, set PREVIEW_DIR to a separate output directory for both build and preview and set PREVIEW_PORT for the preview server.

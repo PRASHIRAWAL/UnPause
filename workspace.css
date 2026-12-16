@@ -36,3 +36,19 @@ main>.workspace{display:block;width:91%}
 .board .spread{gap:6px}
 .board .spread h1{max-width:100%}
 }
+.clock{display:flex;align-items:center;gap:7px;margin-top:24px;color:var(--muted);font-variant-numeric:tabular-nums;font-size:14px}
+.clock+.spread{margin:0}
+.clock+.spread h1{margin:12px 0 22px}
+.insights,.week{background:var(--paper);border:1px solid var(--line);border-radius:16px;padding:14px 18px;margin:16px 0}
+.insights summary{cursor:pointer;font-weight:600}
+.week .spread{margin:0}
+.week input{width:auto}
+.days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px;margin:12px 0}
+.days button{flex-direction:column;padding:8px 0;gap:3px;font-size:12px}
+.days strong{font-size:20px}
+.days em{font-style:normal;color:var(--muted)}
+.days [aria-current=date] strong{text-decoration:underline;text-underline-offset:4px}
+.days [aria-pressed=true]{background:#205a48;color:white}
+.days [aria-pressed=true] em{color:#ffda9e}
+.view-switch{display:flex;gap:6px;margin-top:14px}
+@media(max-width:520px){.week{padding:10px}.days{gap:2px}.week button{padding:6px 2px}.clock{font-size:12px}}

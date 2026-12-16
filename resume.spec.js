@@ -1,4 +1,4 @@
-﻿import {test,expect} from '@playwright/test'
+import {test,expect} from '@playwright/test'
 test('resume context survives reload',async({page})=>{
   await page.goto(process.env.TEST_URL||'http://127.0.0.1:4173')
   const click=name=>page.getByRole('button',{name,exact:true}).click()
@@ -7,9 +7,10 @@ test('resume context survives reload',async({page})=>{
   await page.getByLabel('Email').fill(crypto.randomUUID()+'@example.org')
   await page.getByLabel('Password').fill(crypto.randomUUID())
   await click('Create account')
-  await click('Add 3 sample tasks')
-  await expect(page.locator('.row')).toHaveCount(3)
-  await click('Resume task')
+  await page.getByLabel('Quick add').fill('Write report 15m')
+  await click('Add')
+  await expect(page.locator('.row')).toHaveCount(1)
+  await click('Start focus')
   await click('Pause & save')
   await page.getByLabel('Next action').fill('Test registration')
   await click('Save stopping point')
@@ -17,6 +18,6 @@ test('resume context survives reload',async({page})=>{
   await page.reload()
   await click('Resume task')
   await expect(page.locator('dialog')).toContainText('Test registration')
-  await click('Complete')
+  await page.locator('dialog').getByRole('button',{name:'Complete',exact:true}).click()
   await expect(page.locator('.done')).toHaveCount(1)
 })

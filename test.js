@@ -75,3 +75,17 @@ test('recovery preserves breaks and replaces skipped items',()=>{
   assert.equal(rescue(items,60,'Low',Date.now()).used,0)
 })
 
+
+import {dayKey,weekOf,stats} from './calendar.js'
+test('deadlines follow the local clock across midnight',()=>{
+  const now=new Date(2026,11,31,23,52)
+  assert.equal(new Date(parseQuick('Study 15m',now).due).getTime(),+new Date(2027,0,1,0,7))
+  assert.equal(dayKey(parseQuick('Study today',now).due),'2026-12-31')
+  assert.equal(dayKey(parseQuick('Study at 8am',now).due),'2027-01-01')
+  assert.equal(weekOf('2027-01-01')[0],'2026-12-28')
+  assert.equal(weekOf('2027-01-01')[6],'2027-01-03')
+})
+test('insights ignore untimed completions and unfinished sessions',()=>{
+  assert.deepEqual(stats([]),{count:0,planned:0,seconds:0,moved:0})
+  assert.deepEqual(stats([{done:true,spent:0,minutes:15},{done:true,spent:70,minutes:10},{done:false,spent:40,delays:2}]),{count:1,planned:10,seconds:70,moved:1})
+})

@@ -1,4 +1,4 @@
-﻿import {plan,remaining} from './plan.js'
+import {plan,remaining} from './plan.js'
 
 // Treat only a trailing sequence of recognised tokens as scheduling instructions.
 export function parseQuick(text, now=new Date()){
@@ -18,7 +18,13 @@ export function parseQuick(text, now=new Date()){
   }
   const due=new Date(now)
   if(day==='tomorrow') due.setDate(due.getDate()+1)
-  due.setHours(hour??18,minute,0,0)
+  if(hour!==undefined)due.setHours(hour,minute,0,0)
+  else{
+    const endOfDay=new Date(due)
+    endOfDay.setHours(23,59,0,0)
+    const finish=Math.ceil(+due/60000)*60000+minutes*60000
+    due.setTime(day?Math.min(finish,+endOfDay):finish)
+  }
   if(!day && due<=now)due.setDate(due.getDate()+1)
   return {title,minutes,priority,due:due.toISOString()}
 }
