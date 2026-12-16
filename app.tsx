@@ -101,13 +101,13 @@ function App(){
   {shown.map(t=><div key={t._id} className="row">
     <button disabled={busy} title={t.done?'Reopen':'Complete'} onClick={()=>save(t,'PATCH',{done:!t.done})}>{t.done?<Check/>:<Circle/>}</button>
     <section><button className={t.done?'done':''} onClick={()=>open('Edit task',t)}>{t.title}</button>
-    <aside className={overdue(t,now)?'late':''}>{t.paused?'Paused · ':''}{overdue(t,now)?'Overdue · ':''}{new Date(t.due).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})} · {t.done?(t.spent?Math.ceil(t.spent/60)+' min tracked vs '+t.minutes+' planned':'Time untracked'):remaining(t)+' min left · '+t.energy+' energy'}</aside>
+    <aside className={overdue(t,now)?'late':''}>{t.paused?'Paused · ':''}{overdue(t,now)?'Overdue · ':''}{new Date(t.due).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})} · {t.done?(t.spent?Math.ceil(t.spent/60)+' min tracked vs '+t.minutes+' planned':'Time untracked'):remaining(t)?remaining(t)+' min left · '+t.energy+' energy':'Estimate used up · Edit total minutes'}</aside>
     {!t.done&&t.delays>=2&&<button onClick={()=>open('Edit task',t)}>Moved {t.delays} times. Shrink the next step or rethink the deadline →</button>}</section>
     <span className={t.priority}>{t.priority}</span>
     {!t.done&&<button title="Focus" onClick={()=>open('Focus',t)}><Play/></button>}
     <button title="Edit" onClick={()=>open('Edit task',t)}><Pencil/></button><button title="Delete" onClick={()=>open('Delete',t)}><Trash2/></button></div>)}</section>
-  {modal&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={e=>{e.preventDefault();if(modal!=='Focus')M('')}}>
-  <div className="spread"><h2>{modal}</h2>{modal==='Focus'?<Timer start={start}/>:<button title="Close" onClick={()=>{M('');E('')}}><X/></button>}</div>{alert}
+  {modal&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={e=>{e.preventDefault();if(modal==='Pause')M('Focus');else if(modal!=='Focus')M('')}}>
+  <div className="spread"><h2>{modal}</h2>{modal==='Focus'?<Timer start={start}/>:<button title="Close" onClick={()=>{M(modal==='Pause'?'Focus':'');E('')}}><X/></button>}</div>{alert}
   {modal==='Profile'?<>{['Profile','Password'].map(mode=><form key={mode} onSubmit={e=>{
     e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget))
     run(async()=>{if(mode==='Profile'){U(await api('me','PUT',data));M('')}else{await api('password','PUT',data);reset()}})
@@ -128,3 +128,4 @@ function App(){
   </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
+
