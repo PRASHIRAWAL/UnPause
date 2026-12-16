@@ -1,108 +1,215 @@
-# Unpause
-**Pick up exactly where you left off.**
+<div align="center">
 
-Unpause is a private task planner built with React, Node.js, Express and MongoDB. When work gets interrupted, save a stopping point, a concrete next action and a resource link. The next time you sign in, resume with that context or choose a task that fits your available time and energy.
+# UnPause
 
-[Frontend](frontend/src) ? [Backend](backend/src) ? [API reference](docs/API.md) ? [Tests](tests) ? [Setup](#run-the-express-and-mongodb-app)
+### Pick up exactly where you left off.
 
-## Repository structure
+A privacy-first personal productivity workspace that helps you plan, focus, pause and resume work without losing context.
 
-Run npm commands from the repository root. The frontend and backend share one package.json. The build produces a single dist directory served by Express.
+![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-Backend-339933?logo=node.js&logoColor=white) ![Express](https://img.shields.io/badge/Express-API-222222?logo=express) ![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Setup-2496ED?logo=docker&logoColor=white)
 
-| Directory | Contents |
+[Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Security](#authentication-and-task-privacy) · [Testing](#testing)
+
+</div>
+
+## Overview
+
+Traditional to-do lists help users remember what to do, but often leave them to reconstruct where they stopped. UnPause addresses this problem by preserving the context of interrupted work and helping users select realistic tasks based on their available time and energy.
+
+Built as a full-stack personal task management application for the **GetFly Technologies Full Stack Developer Internship — December 2026**, UnPause combines private multi-user task management with a context-aware productivity workflow.
+
+## Features
+
+### Core task management
+
+- Individual accounts with registration, login, logout, profile editing and password changes.
+- Create, read, update, delete, complete and reopen tasks.
+- Task titles, descriptions, priorities and due dates with time.
+- Pending, completed, overdue and upcoming task views, with search and filtering.
+- Responsive workspace with Today, Tasks, Calendar and Insights pages.
+
+### What makes UnPause different?
+
+| Feature | Purpose |
 | --- | --- |
-| [frontend/src](frontend/src) | React entry point, API client and TypeScript task model |
-| [frontend/src/components](frontend/src/components) | Navigation, calendar, focus mode, voice entry and branding |
-| [frontend/src/lib](frontend/src/lib) | Planning, date handling and voice parsing |
-| [frontend/src/styles](frontend/src/styles) | Layout, themes, motion and responsive styles |
-| [backend/src](backend/src) | Express server, MongoDB connection, authenticated API and task ownership checks |
-| [backend/preview](backend/preview) | Separate local SQLite preview and account transfer tools |
-| [tests](tests) | Frontend logic, backend privacy, [browser](tests/e2e) and [MongoDB](tests/integration) checks |
-| [docs](docs) | REST API reference and Postman collection |
-| [.github/workflows](.github/workflows) | Automated build and integration checks |
+| Pause & Resume | Preserve progress, notes, a concrete next action and a resource link when interrupted. |
+| Focus Mode | Track time spent, work through subtasks and use first-step prompts to overcome hesitation. |
+| Smart Planning | Rank suitable tasks using time, energy, urgency, priority and saved pause context. |
+| Rescue My Day | Build a realistic recovery plan for the time and energy remaining, without changing deadlines. |
+| Quick Add | Convert shorthand task descriptions into structured task details. |
+| Voice & Bulk Entry | Turn spoken or pasted task lists into editable drafts before saving. |
+| Recurring Tasks | Schedule daily or weekly follow-up occurrences. |
+| Undo Delete | Restore an accidentally deleted task within 30 seconds. |
+| Productivity Insights | Compare actual focus time with estimated effort and identify repeated deadline extensions. |
 
-## Two-minute walkthrough
+The planning and text-parsing features use deterministic rules rather than an external LLM. Speech recognition depends on browser support.
 
-1. Create an account. In Quick Add, enter `Write project proposal today 25m`.
-2. Start focus, then choose **Pause & save**. Enter a next action such as “Compare the two estimates” and save.
-3. Reload the page. Check the saved action on Today and select **Resume task**. Complete it, then reopen it from Tasks.
-4. Open the app in a private window and register a second account. Its Tasks view starts empty.
-5. Try **Voice add** with a pasted list or supported browser microphone. Review the drafts before saving.
+## Application walkthrough
 
-## Plan with your own tasks
+1. Register a new account and create a task using Quick Add, for example `Finish report tomorrow at 6pm !high 45m`.
+2. Start a focus session and work through the task checklist.
+3. Select **Pause & save** and record the next action, such as “Review the final two sections”.
+4. Reload the application and resume the task using the saved context.
+5. Complete the task and review the progress in Insights.
+6. Register a second account in a private browser window to demonstrate that its task list is independent.
 
-The dashboard reads the browser's local date, clock and time zone. Calendar shows a full month and the selected day's deadlines in chronological order. Planning insights compare saved focus time with estimates for completed tasks only. Accounts start empty. Existing records, including samples saved in earlier builds, remain ordinary editable tasks.
+## Technology stack
 
-## Run the Express and MongoDB app
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript (TSX), CSS |
+| Backend | Node.js, Express.js, REST API |
+| Database | MongoDB |
+| Build | esbuild |
+| Authentication | Cookie-based sessions, scrypt password hashing |
+| Testing | Automated logic and integration tests, Playwright |
+| Tooling | Docker Compose, GitHub Actions, Postman |
+| Local preview (optional) | Node.js SQLite adapter |
 
-### Docker Compose
+## Getting started
 
-With Docker Desktop running, run `docker compose up --build -d --wait` from the repository root. Open http://localhost:3000. Compose builds the frontend, runs Express and waits for MongoDB to pass its health check. No Atlas account or .env file is required. Run `docker compose stop` to stop the app and retain the MongoDB volume.
+The frontend and backend share a root `package.json`. Express serves the compiled React application and REST API together, so separate frontend and backend terminals are not required.
 
-### Local Node.js and MongoDB
+### Option 1 — Docker (recommended for reviewers)
 
-Use Node.js 22.14+ and a running MongoDB instance. Run these commands from the repository root.
+Prerequisite: Docker Desktop or Docker Engine with Compose.
 
-```sh
-npm install
-npm run build
-npm start
+```bash
+git clone https://github.com/PRASHIRAWAL/UnPause.git
+cd UnPause
+docker compose up --build -d --wait
 ```
 
-Open http://localhost:3000. Express serves the bundled React frontend and the API. Rebuild after changing UI files. Optional local .env values follow.
+Open **http://localhost:3000**. Compose starts the application and MongoDB, including the database health check. No MongoDB Atlas account is needed.
+
+To stop the application while preserving data:
+
+```bash
+docker compose stop
+```
+
+### Option 2 — Local Node.js and MongoDB
+
+Prerequisites: Node.js 22.14 or newer, npm, Git and a running MongoDB instance.
+
+```bash
+git clone https://github.com/PRASHIRAWAL/UnPause.git
+cd UnPause
+npm install
+```
+
+Create a root `.env` file using `.env.example` as a reference, if custom configuration is needed:
 
 ```dotenv
 MONGODB_URI=mongodb://127.0.0.1:27017/unpause
 PORT=3000
 ```
 
-For HTTPS hosting set NODE_ENV=production to require Secure cookies and supply a private MongoDB connection string via environment settings. Keep credentials out of Git. Add login throttling and operational monitoring before public use.
+```bash
+npm run build
+npm start
+```
 
-### Persistent preview without MongoDB
+Open **http://localhost:3000**. The build compiles the frontend into `dist/`; the start command launches the Express backend. Rebuild after changing frontend files.
 
-Run `npm run preview` and open http://localhost:4176. The development HTTP adapter uses Node's built-in SQLite module. Node 22 may print an experimental warning. The database in `.local/unpause.sqlite` is private local data excluded from Git and Docker builds. Keep this file to retain accounts, sessions and tasks across restarts. Use the same host and port to keep your session cookie. The old in-memory preview and the MongoDB server each have separate data. No automatic migration occurs. For the internship submission use the MongoDB setup above.
+### Environment configuration
 
-Press Ctrl+K (Command+K on Mac) to open task search. Arrow keys move through results and Enter opens the selected task. The focus dial displays elapsed minutes and seconds. The listening animation shows recognition status only.
-
-
-## Assignment coverage
-
-| Requirement | Implementation |
+| Variable | Purpose |
 | --- | --- |
-| Accounts | Registration, sign-in, logout, editable name and email, password change with current password |
-| Personal tasks | Create, view, edit, delete with confirmation, complete and reopen |
-| Fields | Title, description, priority and local due date/time stored as UTC |
-| Overview | Pending, completed, overdue and upcoming counts, status tabs, priority filter and text search |
-| Privacy | Every task query includes authenticated owner, never a client-selected account |
-| Stack | React TSX, CSS, esbuild, Node.js, Express and MongoDB |
+| `MONGODB_URI` | MongoDB connection string; use a private connection string for hosted databases. |
+| `PORT` | Application HTTP port (3000 for the standard setup). |
+| `NODE_ENV` | Set to `production` for HTTPS deployments requiring Secure cookies. |
 
-## Design and schema
+Never commit real credentials or private connection strings. Use HTTPS for hosted deployments.
+
+### Optional local preview
+
+```bash
+npm install
+npm run preview
+```
+
+Open http://localhost:4176. This mode uses a separate persistent SQLite database at `.local/unpause.sqlite`. It is intended for local development and does not automatically synchronize with MongoDB. **Use the MongoDB configuration for internship evaluation.**
+
+## Architecture
 
 ```mermaid
 flowchart LR
-  UI[React app.tsx] --> Planner[plan.js]
-  UI -->|JSON and session cookie| Server[Express server.js]
-  Server --> API[api.js]
-  API --> Users[(MongoDB users)]
-  API --> Tasks[(MongoDB tasks)]
+    A[React workspace] --> B[Planning and parsing logic]
+    A -->|REST API and session cookie| C[Express server]
+    C --> D[Authenticated API]
+    D --> E[(MongoDB users)]
+    D --> F[(MongoDB tasks)]
 ```
 
-- **users** stores UUID _id, name, unique normalized email, salt, scrypt hash, hashed session and expiry. Sign-in replaces the previous session. Logout and password changes invalidate it. Cookies are HttpOnly and SameSite Strict with a seven-day lifetime.
-- **tasks** stores UUID _id, owner referencing users._id, title, description, priority, due, done, energy, minutes, spent in seconds, paused, notes, next, link and delays. The compound index covers owner and due. Mutations match both owner and task ID. There are no shared tasks or admin roles.
-- **plan.js** excludes completed tasks, exhausted estimates, tasks too long for the window and tasks above the selected energy. High, Medium and Low priority earn 3, 2 and 1 points. Overdue earns 4, otherwise due within 24 hours earns 2. Paused earns 3 and exact energy earns 1. Earlier deadlines break ties. Suggestions are alternatives for one focus session.
-- **Focus** offers three first-step prompts when stuck. Pause saves context and a required next action. Save or complete before closing the tab. Timing includes elapsed wall time through saving, including idle time. The completed list compares tracked minutes with estimates. Two or more deadline extensions trigger a review prompt. No automatic rescheduling occurs.
+### Repository structure
+
+```text
+UnPause/
+├── frontend/
+│   └── src/
+│       ├── components/     # Workspace UI and interaction components
+│       ├── lib/            # Planning, dates and input parsing
+│       └── styles/         # Responsive layout and themes
+├── backend/
+│   ├── src/                # Express API, authentication and database logic
+│   └── preview/            # Local SQLite preview utilities
+├── docs/                   # API documentation and Postman collection
+├── tests/                  # Logic, privacy and integration checks
+├── .github/workflows/      # Automated verification
+├── .env.example
+├── Dockerfile
+├── compose.yaml
+├── package.json
+└── README.md
+```
+
+### Data model
+
+| Collection | Responsibility |
+| --- | --- |
+| `users` | Account identity, normalized email, salted password hash and session metadata. |
+| `tasks` | Owner ID, task details, completion state, deadline, planning estimates and saved focus context. |
+
+Tasks reference their creator through an owner field. An owner/deadline compound index supports user-specific task retrieval.
+
+## Authentication and task privacy
+
+Privacy is enforced by the backend, not merely by hiding tasks in the frontend.
+
+- Passwords are salted and hashed using scrypt.
+- Sessions use HttpOnly, SameSite Strict cookies with a seven-day lifetime; session tokens are stored as hashes.
+- The authenticated session determines the task owner, rather than an account ID supplied by the client.
+- Task retrieval is scoped to the authenticated owner. Task mutations match both the task ID and owner ID.
+- Logout and password changes invalidate the session.
+- No administrative access, shared tasks or task assignment between users is provided.
+
+The intended authorization flow is:
+
+```mermaid
+flowchart TD
+    A[Task request] --> B{Valid session?}
+    B -->|No| C[Reject request]
+    B -->|Yes| D[Resolve authenticated user]
+    D --> E[Scope database operation to owner]
+    E --> F[Return only authorized result]
+```
 
 ## REST API
 
-See the [endpoint reference](docs/API.md) and [Postman collection](docs/Unpause.postman_collection.json). All task operations use the signed-in account.
+The repository includes endpoint documentation and a Postman collection in [`docs/`](docs/). These cover account operations and authenticated task management. Use the supplied collection to explore requests and verify ownership restrictions.
 
-## Tests
+## Testing
 
-Run `npm test` for the planner, dictation, persistence and task privacy tests. By default they use temporary SQLite databases. When TEST_URL points at an Express test server, the HTTP lifecycle and recurrence tests exercise its MongoDB data. Tests create accounts, so use a dedicated database.
+Install dependencies and run:
 
-The [verification workflow](.github/workflows/verify.yml) builds a fresh checkout and checks the main app against MongoDB. It tests access from a second account, restarts the Express and database containers, then checks the session, login and saved task. Playwright exercises desktop and mobile flows and captures screenshots in the **unpause-browser-checks** artifact. The speech test supplies simulated recognition results. Microphone accuracy requires a separate manual check.
+```bash
+npm test
+```
 
-To reproduce the integration checks in PowerShell, install dependencies first and make port 3000 available. Run the following in a fresh terminal. The verification script restarts only the designated Compose test project.
+The default tests use temporary SQLite databases and cover planning logic, dictation parsing, persistence and privacy. The repository also provides MongoDB integration verification and browser checks.
+
+For the MongoDB and browser verification workflow, run the following in PowerShell with Docker running and port 3000 available:
 
 ```powershell
 $env:COMPOSE_PROJECT_NAME = "unpause_test"
@@ -114,29 +221,49 @@ npm run e2e
 docker compose stop
 ```
 
-## Planning an interrupted day
+Use a dedicated test database because integration tests create accounts. The GitHub Actions workflow includes build, persistence, cross-account privacy and browser checks. Browser speech tests simulate recognition; actual microphone behavior should be checked manually.
 
-- Quick add accepts trailing tokens such as `Finish report tomorrow at 6pm !high 45m`. Review the interpreted deadline before adding. Defaults are 15 minutes, Medium priority, Moderate energy and a deadline based on the current local time plus the estimate, rounded up to a minute. An explicit day without a time caps the deadline at 23:59 that day. Today shows unfinished work due on the local calendar day.
-- Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1–120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
-- Open Rescue my day, choose 5–720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
-- [Workspace.tsx](frontend/src/components/Workspace.tsx) contains the dashboard controls. [planning.js](frontend/src/lib/planning.js) handles quick entry and recovery selection. PREVIEW_DIR selects the bundle folder and PREVIEW_PORT overrides the port. Preview instances in one repository share the same SQLite file.
+## Internship requirement coverage
 
-## Recurring tasks, calendar entry and undo
+| GetFly requirement | UnPause implementation |
+| --- | --- |
+| User accounts | Registration, login and logout |
+| Personal task management | CRUD, complete and reopen |
+| Task details | Title, description, priority, due date/time |
+| Task overview | Pending, completed, overdue, upcoming, search and filters |
+| Profile | Edit name/email and change password |
+| Backend privacy | Authenticated owner-scoped task operations |
+| Required stack | React, Node.js, Express and MongoDB |
+| Documentation | Setup, configuration, architecture and API documentation |
 
-- Select a date in Calendar and use Add a task for that day. Review the local deadline before saving.
-- The task editor accepts Never, Daily or Weekly in the repeat field. Completing a recurring task sends nextDue as an ISO timestamp calculated from the device calendar. It schedules one future occurrence, skipping missed dates. The next entry keeps the description and resource link and resets the checklist, timer and pause context. Change Repeat to Never on the pending occurrence to end the series.
-- Delete hides a task immediately. Undo sends PATCH /api/tasks/:id with {"restore":true} within 30 seconds. Only the owner can restore it. The button disappears on refresh or sign-out. MongoDB uses a TTL index for subsequent cleanup.
+## Screenshots
 
-## Workspace pages
+<!-- Add actual screenshots to docs/screenshots/ and uncomment the following once the files exist.
+### Today dashboard
+![Today dashboard](docs/screenshots/today.png)
+### Focus and pause workflow
+![Focus mode](docs/screenshots/focus.png)
+### Task management
+![Tasks](docs/screenshots/tasks.png)
+### Calendar and insights
+![Calendar](docs/screenshots/calendar.png)
+![Insights](docs/screenshots/insights.png)
+-->
 
-The client uses hash navigation, so each page can be bookmarked without special server routes. Today (#/today) combines a daily progress ring, recommendations and overdue tasks. Tasks (#/tasks) includes the full list, text search and status filters. Calendar (#/calendar) shows a month, date picker and selected day agenda. Insights (#/insights) groups work by due date and compares tracked focus time with estimates.
+Browser verification captures screenshots in the `unpause-browser-checks` workflow artifact when available.
 
-[Pages.tsx](frontend/src/components/Pages.tsx) contains the navigation and page components. The desktop sidebar becomes a bottom navigation bar on smaller screens. The interface respects the system reduced motion setting. Refresh an existing preview tab to load the new bundle.
+## Current limitations
 
-## Voice and bulk entry
+- Browser speech recognition availability and accuracy vary; audio may be processed by the browser's recognition service.
+- Recovery plans are temporary and do not automatically reschedule deadlines.
+- Public production deployment should add login rate limiting and operational monitoring.
 
-Choose **Voice add** next to New task. Start speaking, separate tasks with “next task”, then stop and choose Review tasks. Alternatively paste one task per line. Review the inferred fields, correct any mistakes and save the list. Removing a draft does not delete an existing task. Each confirmed task uses the ordinary authenticated creation endpoint. If a later request fails, successfully saved tasks are removed from the review.
+## Author
 
-Example — “Finish report tomorrow at six PM, high priority, forty five minutes. Next task, call Mom Friday at noon.”
+**Prashi Rawal** · [GitHub](https://github.com/PRASHIRAWAL)
 
-The browser handles English speech recognition. Support varies and the browser may send audio to its recognition service. Use localhost or HTTPS and allow microphone access when prompted. Unpause never uploads audio to its own API. The transcript is parsed locally using rules in [dictation.js](frontend/src/lib/dictation.js). Recognized patterns include relative days, weekdays, named months, 12-hour times with AM/PM, 24-hour times with minutes, durations, priority, energy and daily or weekly repetition. Unclear phrasing may need correction. Drafts are discarded on close.
+Developed for the GetFly Technologies Full Stack Developer Internship assignment, December 2026.
+
+---
+
+<div align="center"><strong>Less time remembering. More time moving forward.</strong></div>
