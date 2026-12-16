@@ -1,58 +1,79 @@
 <div align="center">
 
 # UnPause
+
 ### Pick up exactly where you left off.
 
-A privacy-first personal productivity workspace that helps you plan, focus, pause and resume work without losing context.
-![React](https://img.shields.io/badge/React-Frontend-61DAFB?logo=react&logoColor=white) ![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?logo=typescript&logoColor=white) ![Node.js](https://img.shields.io/badge/Node.js-Backend-339933?logo=node.js&logoColor=white) ![Express](https://img.shields.io/badge/Express-API-222222?logo=express) ![MongoDB](https://img.shields.io/badge/MongoDB-Database-47A248?logo=mongodb&logoColor=white) ![Docker](https://img.shields.io/badge/Docker-Setup-2496ED?logo=docker&logoColor=white)
-[Features](#features) · [Getting started](#getting-started) · [Architecture](#architecture) · [Security](#authentication-and-task-privacy) · [Testing](#testing)
+A personal productivity workspace for planning realistic work, staying focused and recovering from interruptions without losing context.
+
+![React](https://img.shields.io/badge/React-20232A?style=flat-square&logo=react&logoColor=61DAFB)
+![TypeScript](https://img.shields.io/badge/TypeScript-3178C6?style=flat-square&logo=typescript&logoColor=white)
+![Node.js](https://img.shields.io/badge/Node.js-339933?style=flat-square&logo=node.js&logoColor=white)
+![Express](https://img.shields.io/badge/Express-222222?style=flat-square&logo=express&logoColor=white)
+![MongoDB](https://img.shields.io/badge/MongoDB-47A248?style=flat-square&logo=mongodb&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-2496ED?style=flat-square&logo=docker&logoColor=white)
+
+[![Verify UnPause](https://github.com/PRASHIRAWAL/UnPause/actions/workflows/verify.yml/badge.svg)](https://github.com/PRASHIRAWAL/UnPause/actions/workflows/verify.yml)
+
+[Features](#features) · [Screenshots](#screenshots) · [Quick start](#getting-started) · [Architecture](#architecture) · [Security](#authentication-and-task-privacy) · [Testing](#testing)
 
 </div>
-## Overview
 
-Traditional to-do lists help users remember what to do, but often leave them to reconstruct where they stopped. UnPause addresses this problem by preserving the context of interrupted work and helping users select realistic tasks based on their available time and energy.
-Built as a full-stack personal task management application for the **GetFly Technologies Full Stack Developer Internship — December 2026**, UnPause combines private multi-user task management with a context-aware productivity workflow.
+![UnPause Today dashboard](docs/screenshots/today.png)
+
+## Why UnPause?
+
+Most task managers remember **what** you need to do. UnPause also helps you remember **where you stopped** and **what to do next**.
+
+An interruption can turn a nearly finished task into another planning exercise. UnPause preserves progress, notes and a concrete next action, then helps you choose work that fits your remaining time and energy.
+
+It combines a private multi-user task manager with a context-aware productivity workflow. Built for the GetFly Technologies Full Stack Developer Internship (December 2026), it uses React, Express and MongoDB with backend-enforced task ownership.
+
 ## Features
+
+### Beyond a to-do list
+
+| Capability | How it helps |
+| --- | --- |
+| **Pause & Resume** | Save progress, notes, a next action and a resource link before stepping away. |
+| **Focus Mode** | Track focus time, work through subtasks and use first-step prompts to get started. |
+| **Smart Planning** | Rank tasks by available time, energy, urgency, priority and saved pause context. |
+| **Rescue My Day** | Recover a disrupted schedule with a realistic plan without silently moving deadlines. |
+| **Quick Add** | Turn shorthand such as `Finish report tomorrow at 6pm !high 45m` into structured task details. |
+| **Voice & Bulk Entry** | Convert spoken or pasted lists into editable task drafts. |
+| **Recurring Tasks** | Schedule daily or weekly follow-up occurrences. |
+| **Undo Delete** | Restore an accidentally deleted task within 30 seconds. |
+| **Productivity Insights** | Compare estimated and actual focus time and identify repeated deadline extensions. |
+
+Planning and parsing use deterministic rules, not an external LLM. Voice recognition depends on browser support.
 
 ### Core task management
 
 - Individual accounts with registration, login, logout, profile editing and password changes.
-- Create, read, update, delete, complete and reopen tasks.
-- Task titles, descriptions, priorities and due dates with time.
-- Pending, completed, overdue and upcoming task views, with search and filtering.
-- Responsive workspace with Today, Tasks, Calendar and Insights pages.
-### What makes UnPause different?
-| Feature | Purpose |
-| --- | --- |
-| Pause & Resume | Preserve progress, notes, a concrete next action and a resource link when interrupted. |
-| Focus Mode | Track time spent, work through subtasks and use first-step prompts to overcome hesitation. |
-| Smart Planning | Rank suitable tasks using time, energy, urgency, priority and saved pause context. |
-| Rescue My Day | Build a realistic recovery plan for the time and energy remaining, without changing deadlines. |
-| Quick Add | Convert shorthand task descriptions into structured task details. |
-| Voice & Bulk Entry | Turn spoken or pasted task lists into editable drafts before saving. |
-| Recurring Tasks | Schedule daily or weekly follow-up occurrences. |
-| Undo Delete | Restore an accidentally deleted task within 30 seconds. |
-| Productivity Insights | Compare actual focus time with estimated effort and identify repeated deadline extensions. |
-The planning and text-parsing features use deterministic rules rather than an external LLM. Speech recognition depends on browser support.
-## Application walkthrough
-1. Register a new account and create a task using Quick Add, for example `Finish report tomorrow at 6pm !high 45m`.
-2. Start a focus session and work through the task checklist.
-3. Select **Pause & save** and record the next action, such as “Review the final two sections”.
-4. Reload the application and resume the task using the saved context.
-5. Complete the task and review the progress in Insights.
-6. Register a second account in a private browser window to demonstrate that its task list is independent.
-## Technology stack
+- Create, view, edit, delete, complete and reopen personal tasks.
+- Titles, descriptions, priorities and due dates with time.
+- Pending, completed, overdue and upcoming views with search and filtering.
+- Responsive Today, Tasks, Calendar and Insights pages.
 
-| Layer | Technologies |
-| --- | --- |
-| Frontend | React, TypeScript (TSX), CSS |
-| Backend | Node.js, Express.js, REST API |
-| Database | MongoDB |
-| Build | esbuild |
-| Authentication | Cookie-based sessions, scrypt password hashing |
-| Testing | Automated logic and integration tests, Playwright |
-| Tooling | Docker Compose, GitHub Actions, Postman |
-| Local preview (optional) | Node.js SQLite adapter |
+## How it works
+
+**Plan → Focus → Pause → Resume → Reflect**
+
+1. Create a task and select work that fits your time and energy.
+2. Start a focus session and work through the checklist.
+3. When interrupted, select **Pause & save** and record your next action.
+4. Return later, even after reloading the app, and resume from the saved context.
+5. Complete the task and review your progress in Insights.
+
+## Screenshots
+
+<table>
+<tr><td width="50%" valign="top"><strong>Focus & Pause</strong><br><img src="docs/screenshots/focus.png" alt="Focus and pause workflow" width="100%"><br>Preserve context and track focused work.</td><td width="50%" valign="top"><strong>Task Management</strong><br><img src="docs/screenshots/tasks.png" alt="Task management" width="100%"><br>Organize and filter personal tasks.</td></tr>
+<tr><td width="50%" valign="top"><strong>Calendar</strong><br><img src="docs/screenshots/calendar.png" alt="Calendar view" width="100%"><br>See upcoming commitments.</td><td width="50%" valign="top"><strong>Insights</strong><br><img src="docs/screenshots/insights.png" alt="Productivity insights" width="100%"><br>Reflect on focus time and planning habits.</td></tr>
+</table>
+
+The Today dashboard is shown at the top of this README. Browser verification also captures screenshots in the `unpause-browser-checks` workflow artifact when available.
+
 ## Getting started
 
 The frontend and backend share a root `package.json`. Express serves the compiled React application and REST API together, so separate frontend and backend terminals are not required.
@@ -114,6 +135,20 @@ npm run preview
 ```
 
 Open http://localhost:4176. This mode uses a separate persistent SQLite database at `.local/unpause.sqlite`. It is intended for local development and does not automatically synchronize with MongoDB. **Use the MongoDB configuration for internship evaluation.**
+
+## Technology stack
+
+| Layer | Technologies |
+| --- | --- |
+| Frontend | React, TypeScript (TSX), CSS |
+| Backend | Node.js, Express.js, REST API |
+| Database | MongoDB |
+| Build | esbuild |
+| Authentication | Cookie-based sessions, scrypt password hashing |
+| Testing | Automated logic and integration tests, Playwright |
+| Tooling | Docker Compose, GitHub Actions, Postman |
+| Local preview (optional) | Node.js SQLite adapter |
+
 ## Architecture
 
 ```mermaid
@@ -135,12 +170,13 @@ UnPause/
 ├── backend/
 │   ├── src/                # Express API, authentication and database logic
 │   └── preview/            # Local SQLite preview utilities
-├── docs/                   # API documentation and Postman collection
+├── docs/                   # API documentation, Postman collection and screenshots
 ├── tests/                  # Logic, privacy and integration checks
 ├── .github/workflows/      # Automated verification
 ├── .env.example
 ├── Dockerfile
 ├── compose.yaml
+├── package-lock.json
 ├── package.json
 └── README.md
 ```
@@ -152,6 +188,7 @@ UnPause/
 | `tasks` | Owner ID, task details, completion state, deadline, planning estimates and saved focus context. |
 
 Tasks reference their creator through an owner field. An owner/deadline compound index supports user-specific task retrieval.
+
 ## Authentication and task privacy
 
 Privacy is enforced by the backend, not merely by hiding tasks in the frontend.
@@ -162,7 +199,7 @@ Privacy is enforced by the backend, not merely by hiding tasks in the frontend.
 - Each account has one active session. Signing in again replaces it. Logout and password changes revoke it.
 - No administrative access, shared tasks or task assignment between users is provided.
 - Express serves the UI and API on the same origin. Writes require JSON. The server grants no cross-origin permissions.
-The intended authorization flow is:
+Every task operation follows the authenticated ownership boundary:
 
 ```mermaid
 flowchart TD
@@ -172,16 +209,34 @@ flowchart TD
     D --> E[Scope database operation to owner]
     E --> F[Return only authorized result]
 ```
+
 ## REST API
 
 The repository includes endpoint documentation and a Postman collection in [`docs/`](docs/). These cover account operations and authenticated task management. Use the supplied collection to explore requests and verify ownership restrictions.
+
 ## Testing
 
-Run `npm ci` before testing. The build bundles TSX with esbuild. There is no separate type check or lint command.
+### Local verification results
 
-Install dependencies and run:
+| Check | Reported result |
+| --- | --- |
+| Automated logic and backend tests | 15/15 passed |
+| MongoDB integration tests | 4/4 passed |
+| Playwright end-to-end tests | 3/3 passed |
+| Production build | Passed |
+| Clean dependency installation | Passed on Windows and Linux |
+| MongoDB restart and persistence | Passed |
+
+These results describe the pre-submission local verification run. The live workflow badge above reflects GitHub Actions separately.
+
+### Run the checks
+
+Run `npm ci` before testing. The build bundles TSX with esbuild; no separate type-check or lint command is configured.
+
+Run the production build and default tests:
 
 ```bash
+npm run build
 npm test
 ```
 
@@ -201,6 +256,7 @@ docker compose stop
 Use a dedicated test database because integration tests create accounts. The GitHub Actions workflow includes build, persistence, cross-account privacy and browser checks. Browser speech tests simulate recognition; actual microphone behavior should be checked manually.
 
 The two-account tests cover forged owner and task IDs, private lists and individual reads, edits, completion, reopening, deletion and undo. Deleted tasks disappear immediately. Undo is available for 30 seconds before the record becomes eligible for automatic removal.
+
 ## Internship requirement coverage
 | GetFly requirement | UnPause implementation |
 | --- | --- |
@@ -212,25 +268,13 @@ The two-account tests cover forged owner and task IDs, private lists and individ
 | Backend privacy | Authenticated owner-scoped task operations |
 | Required stack | React, Node.js, Express and MongoDB |
 | Documentation | Setup, configuration, architecture and API documentation |
-## Screenshots
 
-
-### Today dashboard
-![Today dashboard](docs/screenshots/today.png)
-### Focus and pause workflow
-![Focus mode](docs/screenshots/focus.png)
-### Task management
-![Tasks](docs/screenshots/tasks.png)
-### Calendar and insights
-![Calendar](docs/screenshots/calendar.png)
-![Insights](docs/screenshots/insights.png)
-
-Browser verification captures screenshots in the `unpause-browser-checks` workflow artifact when available.
 ## Current limitations
 
 - Browser speech recognition availability and accuracy vary; audio may be processed by the browser's recognition service.
 - Recovery plans are temporary and do not automatically reschedule deadlines.
 - Public production deployment should add login rate limiting and operational monitoring.
+
 ## Author
 
 **Prashi Rawal** · [GitHub](https://github.com/PRASHIRAWAL)
