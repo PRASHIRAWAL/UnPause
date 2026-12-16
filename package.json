@@ -1,0 +1,23 @@
+{
+  "name": "unpause",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.js",
+    "start": "node --env-file-if-exists=.env server.js",
+    "preview": "node preview.js",
+    "test": "node --test test.js",
+    "e2e": "playwright test"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "lucide-react": "0.525.0",
+    "mongodb": "^6.17.0",
+    "react": "19.2.8",
+    "react-dom": "19.2.8"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.51.0",
+    "esbuild": "0.25.12"
+  }
+}
