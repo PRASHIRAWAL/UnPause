@@ -1,6 +1,6 @@
-﻿import React from 'react'
-import {tile,arc,bar,play,letters} from './identity.js'
-import './brand.css'
+import React from 'react'
+import {tile,arc,bar,play,letters} from '../lib/identity.js'
+import '../styles/brand.css'
 
 export function Brand(){
   return <b className="brand">

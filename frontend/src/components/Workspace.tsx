@@ -1,8 +1,8 @@
 import React,{useState} from 'react'
 import {Plus,X} from 'lucide-react'
-import {parseQuick,rescue} from './planning'
-import {remaining,levels} from './plan'
-import type {Task} from './app'
+import {parseQuick,rescue} from '../lib/planning'
+import {remaining,levels} from '../lib/plan'
+import type {Task} from '../types'
 
 export function QuickAdd({create,busy}){
   const [value,set]=useState('')

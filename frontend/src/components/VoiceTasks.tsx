@@ -1,8 +1,8 @@
 import React,{useEffect,useRef,useState} from 'react'
 import {Listening} from './Motion'
 import {Mic,Square,Trash2,ArrowRight,Check} from 'lucide-react'
-import {parseList,splitTasks} from './dictation'
-import './voice.css'
+import {parseList,splitTasks} from '../lib/dictation'
+import '../styles/voice.css'
 
 type Draft=ReturnType<typeof parseList>[number] & {id:number}
 type Props={busy:boolean,save:(rows:Draft[],saved:(id:number)=>void)=>void}

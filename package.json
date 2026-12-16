@@ -3,13 +3,13 @@
   "private": true,
   "type": "module",
   "scripts": {
-    "build": "node build.js",
-    "start": "node --env-file-if-exists=.env server.js",
-    "preview": "node build.js && node preview.js",
+    "build": "node frontend/build.js",
+    "start": "node --env-file-if-exists=.env backend/src/server.js",
+    "preview": "npm run build && node backend/preview/preview.js",
     "local": "docker compose up --build -d --wait",
-    "test": "node --test test.js",
-    "e2e": "playwright test",
-    "verify:mongo": "node verify-mongo.js"
+    "test": "node --test tests/frontend.test.js tests/backend.test.js",
+    "e2e": "playwright test tests/e2e",
+    "verify:mongo": "node tests/integration/verify-mongo.js"
   },
   "dependencies": {
     "express": "^5.1.0",

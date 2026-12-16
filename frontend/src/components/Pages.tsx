@@ -1,8 +1,8 @@
 import React from 'react'
 import {Sun, ListChecks, CalendarDays, ChartNoAxesColumn, LifeBuoy, ArrowUpRight, ChevronLeft, ChevronRight, Clock3, CheckCheck, CalendarClock} from 'lucide-react'
-import {dayKey,stats,weekOf} from './calendar'
+import {dayKey,stats,weekOf} from '../lib/calendar'
 
-import type {Task} from './app'
+import type {Task} from '../types'
 
 const routes={Today:Sun,Tasks:ListChecks,Calendar:CalendarDays,Insights:ChartNoAxesColumn}
 export type Page=keyof typeof routes

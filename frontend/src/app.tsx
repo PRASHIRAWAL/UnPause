@@ -1,28 +1,24 @@
-import {FocusClock,Success,TaskFinder,useTaskMotion} from './Motion'
+import {FocusClock,Success,TaskFinder,useTaskMotion} from './components/Motion'
 import React,{useState,useEffect} from 'react'
 import {createRoot} from 'react-dom/client'
 import {Play,Pause,Plus,UserRound,LogOut,Search,Check,Circle,Pencil,Trash2,X,Shuffle,Moon,Sun,Clock3,SlidersHorizontal,Leaf,Zap,Flame,ArrowUpRight} from 'lucide-react'
-import {remaining,plan,levels,overdue} from './plan'
-import './style.css'
-import {VoiceTasks} from './VoiceTasks'
+import {remaining,plan,levels,overdue} from './lib/plan'
+import './styles/style.css'
+import {VoiceTasks} from './components/VoiceTasks'
 import {Mic} from 'lucide-react'
-import {QuickAdd,Steps,Recovery} from './Workspace'
-import './workspace.css'
-import {Navigation,Progress,Report,Month,currentPage} from './Pages'
-import './design.css'
-import {Brand} from './Brand'
-import {dayKey,nextDue,dueOn} from './calendar'
-import {parseQuick} from './planning'
+import {QuickAdd,Steps,Recovery} from './components/Workspace'
+import './styles/workspace.css'
+import {Navigation,Progress,Report,Month,currentPage} from './components/Pages'
+import './styles/design.css'
+import {Brand} from './components/Brand'
+import {dayKey,nextDue,dueOn} from './lib/calendar'
+import {parseQuick} from './lib/planning'
 
-export type Task={repeat?:string,steps?:{title:string,done:boolean}[],_id:string,title:string,description:string,priority:string,due:string,minutes:number,energy:string,spent:number,done:boolean,paused:boolean,notes:string,next:string,link:string,delays:number}
+import type {Task} from './types'
+import {api} from './api'
+
 const local=(date:Date)=>new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)
 const blank=():Task=>({_id:'',title:'',description:'',priority:'Medium',due:parseQuick('').due,minutes:15,energy:'Moderate',spent:0,done:false,paused:false,notes:'',next:'',link:'',delays:0})
-async function api(path:string,method='GET',body?:object){
-  const res=await fetch('/api/'+path,{method,headers:{'Content-Type':'application/json'},body:JSON.stringify(body)})
-  const data=await res.json().catch(()=>({error:'Could not process request'}))
-  if(!res.ok)throw Error(data.error)
-  return data
-}
 function Landscape(){
   return <svg className="land" viewBox="0 0 420 300" aria-hidden="true">
     <circle cx="278" cy="128" r="76" fill="#ffc887"/>
@@ -280,6 +276,3 @@ function App(){
   </main>
 }
 createRoot(document.getElementById('root')!).render(<App/>)
-
-
-

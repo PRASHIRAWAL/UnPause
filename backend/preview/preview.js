@@ -1,13 +1,13 @@
 import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
-import {api} from './api.js'
+import {api} from '../src/api.js'
 
 import {previewStore} from './preview-store.js'
 import {mkdirSync} from 'node:fs'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {resolve} from 'node:path'
 
-const root=fileURLToPath(new URL('.',import.meta.url))
+const root=fileURLToPath(new URL('../../',import.meta.url))
 
 // Only the old in-memory preview can authorize an import. No passwords are forwarded.
 export async function readOldPreview(req){

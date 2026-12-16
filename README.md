@@ -3,6 +3,24 @@
 
 Unpause is a private task planner built with React, Node.js, Express and MongoDB. When work gets interrupted, save a stopping point, a concrete next action and a resource link. The next time you sign in, resume with that context or choose a task that fits your available time and energy.
 
+[Frontend](frontend/src) ? [Backend](backend/src) ? [API reference](docs/API.md) ? [Tests](tests) ? [Setup](#run-the-express-and-mongodb-app)
+
+## Repository structure
+
+Run npm commands from the repository root. The frontend and backend share one package.json. The build produces a single dist directory served by Express.
+
+| Directory | Contents |
+| --- | --- |
+| [frontend/src](frontend/src) | React entry point, API client and TypeScript task model |
+| [frontend/src/components](frontend/src/components) | Navigation, calendar, focus mode, voice entry and branding |
+| [frontend/src/lib](frontend/src/lib) | Planning, date handling and voice parsing |
+| [frontend/src/styles](frontend/src/styles) | Layout, themes, motion and responsive styles |
+| [backend/src](backend/src) | Express server, MongoDB connection, authenticated API and task ownership checks |
+| [backend/preview](backend/preview) | Separate local SQLite preview and account transfer tools |
+| [tests](tests) | Frontend logic, backend privacy, [browser](tests/e2e) and [MongoDB](tests/integration) checks |
+| [docs](docs) | REST API reference and Postman collection |
+| [.github/workflows](.github/workflows) | Automated build and integration checks |
+
 ## Two-minute walkthrough
 
 1. Create an account. In Quick Add, enter `Write project proposal today 25m`.
@@ -76,19 +94,7 @@ flowchart LR
 
 ## REST API
 
-Import Unpause.postman_collection.json. Set email and password locally, copy the created task _id to id and set newPassword for password changes. Use the cookie jar. Send application/json for writes, including an empty object for logout and delete. Paths below are relative to /api.
-
-| Method and path | Body or result |
-| --- | --- |
-| POST /register, POST /login | email and password (8–128 characters), plus name for registration. Returns profile and sets cookie |
-| GET /me, PUT /me | Read profile or replace name and email |
-| PUT /password, POST /logout | current and password for change, empty object for logout |
-| GET /tasks | All tasks of current user |
-| POST /tasks, PUT /tasks/:id | title, description, priority (Low/Medium/High), due (ISO), energy (Low/Moderate/High), minutes (1–1440), optional notes, next and link |
-| PATCH /tasks/:id | done boolean. For a timed session include seconds, notes, next and link. Pausing requires next |
-| DELETE /tasks/:id | Remove owned record |
-
-Errors use an error message field. Typical codes are 400 for invalid data, 401 for missing session or invalid credentials, 404 for an inaccessible task and 409 for duplicate email.
+See the [endpoint reference](docs/API.md) and [Postman collection](docs/Unpause.postman_collection.json). All task operations use the signed-in account.
 
 ## Tests
 
@@ -113,7 +119,7 @@ docker compose stop
 - Quick add accepts trailing tokens such as `Finish report tomorrow at 6pm !high 45m`. Review the interpreted deadline before adding. Defaults are 15 minutes, Medium priority, Moderate energy and a deadline based on the current local time plus the estimate, rounded up to a minute. An explicit day without a time caps the deadline at 23:59 that day. Today shows unfinished work due on the local calendar day.
 - Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1–120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
 - Open Rescue my day, choose 5–720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
-- Workspace.tsx contains the dashboard controls. planning.js handles quick entry and recovery selection. PREVIEW_DIR selects the bundle folder and PREVIEW_PORT overrides the port. Preview instances in one repository share the same SQLite file.
+- [Workspace.tsx](frontend/src/components/Workspace.tsx) contains the dashboard controls. [planning.js](frontend/src/lib/planning.js) handles quick entry and recovery selection. PREVIEW_DIR selects the bundle folder and PREVIEW_PORT overrides the port. Preview instances in one repository share the same SQLite file.
 
 ## Recurring tasks, calendar entry and undo
 
@@ -125,7 +131,7 @@ docker compose stop
 
 The client uses hash navigation, so each page can be bookmarked without special server routes. Today (#/today) combines a daily progress ring, recommendations and overdue tasks. Tasks (#/tasks) includes the full list, text search and status filters. Calendar (#/calendar) shows a month, date picker and selected day agenda. Insights (#/insights) groups work by due date and compares tracked focus time with estimates.
 
-Pages.tsx contains the navigation and page components. The desktop sidebar becomes a bottom navigation bar on smaller screens. The interface respects the system reduced motion setting. Refresh an existing preview tab to load the new bundle.
+[Pages.tsx](frontend/src/components/Pages.tsx) contains the navigation and page components. The desktop sidebar becomes a bottom navigation bar on smaller screens. The interface respects the system reduced motion setting. Refresh an existing preview tab to load the new bundle.
 
 ## Voice and bulk entry
 
@@ -133,4 +139,4 @@ Choose **Voice add** next to New task. Start speaking, separate tasks with “ne
 
 Example — “Finish report tomorrow at six PM, high priority, forty five minutes. Next task, call Mom Friday at noon.”
 
-The browser handles English speech recognition. Support varies and the browser may send audio to its recognition service. Use localhost or HTTPS and allow microphone access when prompted. Unpause never uploads audio to its own API. The transcript is parsed locally using rules in dictation.js. Recognized patterns include relative days, weekdays, named months, 12-hour times with AM/PM, 24-hour times with minutes, durations, priority, energy and daily or weekly repetition. Unclear phrasing may need correction. Drafts are discarded on close.
+The browser handles English speech recognition. Support varies and the browser may send audio to its recognition service. Use localhost or HTTPS and allow microphone access when prompted. Unpause never uploads audio to its own API. The transcript is parsed locally using rules in [dictation.js](frontend/src/lib/dictation.js). Recognized patterns include relative days, weekdays, named months, 12-hour times with AM/PM, 24-hour times with minutes, durations, priority, energy and daily or weekly repetition. Unclear phrasing may need correction. Drafts are discarded on close.

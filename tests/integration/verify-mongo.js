@@ -30,7 +30,7 @@ async function request(method,path,data){
   return response.json()
 }
 await waitUntilReady()
-execFileSync(process.execPath,['--test','test.js'],{
+execFileSync(process.execPath,['--test','tests/backend.test.js'],{
   stdio:'inherit',env:{...process.env,TEST_URL:base}
 })
 const account={name:'Restart test',email:randomUUID()+'@example.org',password:randomUUID()}

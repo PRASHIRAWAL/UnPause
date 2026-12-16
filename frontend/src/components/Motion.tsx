@@ -1,6 +1,6 @@
-﻿import React,{useLayoutEffect,useRef} from 'react'
+import React,{useLayoutEffect,useRef} from 'react'
 import {Check} from 'lucide-react'
-import './motion.css'
+import '../styles/motion.css'
 
 // Animate the distance between the old and new positions, never the page scroll.
 export function useTaskMotion(order:string){
