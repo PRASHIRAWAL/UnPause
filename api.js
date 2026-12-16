@@ -39,16 +39,19 @@ function task(body){
     check(['Low','Moderate','High'].includes(body.energy))
   const link=field(body.link??'',1000,0)
   check(!link || (/^https?:\/\//i.test(link)&&URL.canParse(link)),'Use an http or https link')
-  return {steps:checklist(body.steps),energy:body.energy,link,notes:field(body.notes??'',2000,0),next:field(body.next??'',300,0),title:field(body.title,120),description:field(body.description??'',2000,0),
+  const repeat=body.repeat??'Never'
+  check(['Never','Daily','Weekly'].includes(repeat),'Invalid repeat interval')
+  return {repeat,steps:checklist(body.steps),energy:body.energy,link,notes:field(body.notes??'',2000,0),next:field(body.next??'',300,0),title:field(body.title,120),description:field(body.description??'',2000,0),
     priority:body.priority,due:due.toISOString(),minutes:body.minutes}
 }
 export function api(db){
+  const sessionName=process.env.PREVIEW_PORT?'sid'+Number(process.env.PREVIEW_PORT):'sid'
   const users=db.collection('users'), tasks=db.collection('tasks')
   return async (req,res)=>{
     res.setHeader('Content-Type','application/json')
     res.setHeader('Cache-Control','no-store')
     const send=data=>res.end(JSON.stringify(data))
-    const cookie=token=>res.setHeader('Set-Cookie','sid='+token+'; HttpOnly; Path=/; SameSite=Strict; Max-Age='+(token?604800:0)+(process.env.NODE_ENV==='production'?'; Secure':''))
+    const cookie=token=>res.setHeader('Set-Cookie',sessionName+'='+token+'; HttpOnly; Path=/; SameSite=Strict; Max-Age='+(token?604800:0)+(process.env.NODE_ENV==='production'?'; Secure':''))
     try{
       const body=req.body||{}, route=req.method+' '+req.url
       if(req.method!=='GET') check(req.headers['content-type']==='application/json')
@@ -67,7 +70,7 @@ export function api(db){
         cookie(token)
         return send({name:user.name,email:user.email})
       }
-      const token=req.headers.cookie?.match(/(?:^|; *)sid=([a-f0-9]{64})(?:;|$)/)?.[1]
+      const token=req.headers.cookie?.match(new RegExp('(?:^|; *)'+sessionName+'=([a-f0-9]{64})(?:;|$)'))?.[1]
       const user=token && await users.findOne({session:digest(token)})
       check(user?.expires>Date.now(),'Sign in again',401)
       const self={_id:user._id,session:user.session}
@@ -88,17 +91,24 @@ export function api(db){
         return send(data)
       }
       const owner=user._id
-      if(route==='GET /tasks') return send(await tasks.find({owner}).toArray())
+      if(route==='GET /tasks') return send(await tasks.find({owner,purgeAt:null}).toArray())
       if(route==='POST /tasks'){
-        const data={_id:randomUUID(),owner,...task(body),done:false,spent:0,delays:0,paused:false}
+        const data={_id:randomUUID(),owner,purgeAt:null,...task(body),done:false,spent:0,delays:0,paused:false}
         await tasks.insertOne(data)
         return send(data)
       }
       const id=req.url.match(/^\/tasks\/([a-f0-9-]+)$/)?.[1]
       check(id,'Not found',404)
-      const filter={_id:id,owner}
+      const filter={_id:id,owner,purgeAt:null}
+      if(req.method==='PATCH' && body.restore===true){
+        const deleted=await tasks.findOne({_id:id,owner})
+        check(deleted?.purgeAt>Date.now(),'Undo expired',404)
+        const restored=await tasks.updateOne({_id:id,owner,purgeAt:deleted.purgeAt},{$set:{purgeAt:null}})
+        check(restored.matchedCount,'Undo expired',404)
+        return send(true)
+      }
       let result
-      if(req.method==='DELETE') result=(await tasks.deleteOne(filter)).deletedCount
+      if(req.method==='DELETE') result=(await tasks.updateOne(filter,{$set:{purgeAt:new Date(Date.now()+30000)}})).matchedCount
       else{
         check(req.method==='PUT'||(req.method==='PATCH'&&typeof body.done==='boolean'))
         const old=await tasks.findOne(filter)
@@ -106,6 +116,7 @@ export function api(db){
         let changes
         if(req.method==='PUT'){
           changes=task(body)
+          if(old.done)changes.repeat=old.repeat??"Never"
           changes.delays=old.delays+Number(changes.due>old.due)
         }else{
           changes={done:body.done,paused:false}
@@ -118,6 +129,17 @@ export function api(db){
             changes.next=field(body.next??'',300,body.done?0:1)
             changes.link=task({...old,link:body.link}).link
           }
+        }
+        // One stable child per occurrence makes retries and reopening idempotent.
+        if(req.method==='PATCH' && body.done && !old.done && old.repeat && old.repeat!=='Never'){
+          const due=new Date(body.nextDue)
+          check(typeof body.nextDue==='string' && due>new Date(old.due),'Choose a later occurrence')
+          const childId=digest(owner+'-'+id)
+          const child={...task({...old,due:due.toISOString()}),_id:childId,owner,purgeAt:null,
+            next:'',notes:'',steps:old.steps.map(step=>({...step,done:false})),
+            done:false,paused:false,delays:0,spent:0}
+          await tasks.updateOne({_id:childId,owner},{$setOnInsert:child},{upsert:true})
+          changes.repeat='Never'
         }
         result=(await tasks.updateOne(filter,{$set:changes})).matchedCount
       }

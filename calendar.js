@@ -22,3 +22,22 @@ export function stats(tasks){
     moved:tasks.filter(t=>!t.done&&t.delays>=2).length
   }
 }
+
+// Advance by local calendar days to preserve wall time across clock changes.
+export function nextDue(task,now=new Date()){
+  const due=new Date(task.due)
+  const interval=task.repeat==='Weekly'?7:1
+  const ordinal=d=>Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())
+  const difference=(ordinal(now)-ordinal(due))/86400000
+  const periods=Math.max(1,Math.floor(difference/interval))
+  due.setDate(due.getDate()+periods*interval)
+  if(due<=now)due.setDate(due.getDate()+interval)
+  return due.toISOString()
+}
+
+export function dueOn(key,now=new Date()){
+  const date=new Date(key+'T00:00:00')
+  date.setHours(now.getHours(),now.getMinutes()+15,0,0)
+  if(dayKey(date)!==key)date.setMinutes(-1)
+  return date.toISOString()
+}

@@ -84,3 +84,9 @@ The local build and preview API tests have passed. MongoDB integration, Docker a
 - Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1–120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
 - Open Rescue my day, choose 5–720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
 - Workspace.tsx contains the dashboard controls. planning.js handles quick entry and recovery selection. For a second temporary preview, set PREVIEW_DIR to a separate output directory for both build and preview and set PREVIEW_PORT for the preview server.
+
+## Recurring tasks, calendar entry and undo
+
+- Select a date in Calendar and use Add a task for that day. Review the local deadline before saving.
+- The task editor accepts Never, Daily or Weekly in the repeat field. Completing a recurring task sends nextDue as an ISO timestamp calculated from the device calendar. It schedules one future occurrence, skipping missed dates. The next entry keeps the description and resource link and resets the checklist, timer and pause context. Change Repeat to Never on the pending occurrence to end the series.
+- Delete hides a task immediately. Undo sends PATCH /api/tasks/:id with {"restore":true} within 30 seconds. Only the owner can restore it. The button disappears on refresh or sign-out. MongoDB uses a TTL index for subsequent cleanup.

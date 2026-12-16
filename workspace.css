@@ -52,3 +52,9 @@ main>.workspace{display:block;width:91%}
 .days [aria-pressed=true] em{color:#ffda9e}
 .view-switch{display:flex;gap:6px;margin-top:14px}
 @media(max-width:520px){.week{padding:10px}.days{gap:2px}.week button{padding:6px 2px}.clock{font-size:12px}}
+.day-add{border:1px dashed var(--muted);width:100%;margin:0 0 14px}
+.repeat{font-weight:600;margin-top:3px}
+.undo-stack{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);width:min(92%,490px);z-index:4;max-height:40vh;overflow:auto}
+.undo-stack>div{display:flex;align-items:center;justify-content:space-between;background:#173f37;color:#fff;padding:10px 18px;border-radius:14px;gap:10px;margin-top:6px;box-shadow:0 5px 14px #13282633}
+.undo-stack strong{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.undo-stack button{color:#ffda9e;white-space:nowrap}

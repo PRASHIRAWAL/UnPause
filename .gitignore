@@ -4,3 +4,4 @@ dist/
 offline.cjs
 *.log
 dist-next/
+dist-live/

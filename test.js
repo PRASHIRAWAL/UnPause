@@ -1,4 +1,4 @@
-﻿import test from 'node:test'
+import test from 'node:test'
 import assert from 'node:assert/strict'
 import {preview} from './preview.js'
 import {plan,remaining} from './plan.js'
@@ -32,6 +32,7 @@ test('private task lifecycle across two accounts',async t=>{
   await call('POST','register',{...a,email:'b'+a.email})
   assert.deepEqual(await call('GET','tasks'),[])
   for(const m of ['PUT','PATCH','DELETE'])await call(m,path,{...task,done:true,owner:created.owner},404)
+  const other=cookie
   cookie=first
   await call('PUT',path,{...task,steps:[{title:'',done:false}]},400)
   const steps=[{title:'Connect form',done:true}]
@@ -48,6 +49,13 @@ test('private task lifecycle across two accounts',async t=>{
   }
   await call('DELETE',path)
   assert.deepEqual(await call('GET','tasks'),[])
+  cookie=other
+  await call('PATCH',path,{restore:true},404)
+  cookie=first
+  await call('PATCH',path,{restore:true})
+  const [restored]=await call('GET','tasks')
+  assert.equal(restored.spent,300)
+  assert.equal(restored.title,'Edited')
   await call('PUT','me',{...a,name:'Updated'})
   const password=crypto.randomUUID()
   await call('PUT','password',{current:a.password,password})
@@ -88,4 +96,41 @@ test('deadlines follow the local clock across midnight',()=>{
 test('insights ignore untimed completions and unfinished sessions',()=>{
   assert.deepEqual(stats([]),{count:0,planned:0,seconds:0,moved:0})
   assert.deepEqual(stats([{done:true,spent:0,minutes:15},{done:true,spent:70,minutes:10},{done:false,spent:40,delays:2}]),{count:1,planned:10,seconds:70,moved:1})
+})
+
+import {dueOn,nextDue} from './calendar.js'
+test('calendar scheduling respects selected dates and skips missed weeks',()=>{
+  const now=new Date(2026,11,16,23,55)
+  assert.equal(dayKey(dueOn('2027-01-02',now)),'2027-01-02')
+  const due=new Date(2026,11,2,9).toISOString()
+  assert.equal(nextDue({due,repeat:'Weekly'},now),new Date(2026,11,23,9).toISOString())
+  assert.equal(nextDue({due,repeat:'Daily'},now),new Date(2026,11,17,9).toISOString())
+})
+test('repeating tasks preserve history without duplicating the next occurrence',async t=>{
+  const server=preview().listen(0,'127.0.0.1')
+  await new Promise(resolve=>server.once('listening',resolve))
+  t.after(()=>server.close())
+  const base=process.env.TEST_URL||'http://127.0.0.1:'+server.address().port
+  let cookie=''
+  async function request(path,method='GET',data){
+    const res=await fetch(base+'/api/'+path,{method,headers:{cookie,'Content-Type':'application/json'},body:JSON.stringify(data)})
+    if(res.headers.has('set-cookie'))cookie=res.headers.get('set-cookie').split(';')[0]
+    assert.equal(res.status,200)
+    return res.json()
+  }
+  await request('register','POST',{name:'Test',email:crypto.randomUUID()+'@example.org',password:crypto.randomUUID()})
+  const original=await request('tasks','POST',{...task,repeat:'Daily',steps:[{title:'Read',done:true}]})
+  const path='tasks/'+original._id
+  const due=nextDue(original)
+  await request(path,'PATCH',{done:true,seconds:120,nextDue:due})
+  await request(path,'PATCH',{done:false})
+  await request(path,'PATCH',{done:true})
+  const rows=await request('tasks')
+  assert.equal(rows.length,2)
+  const child=rows.find(t=>!t.done)
+  assert.equal(child.due,due)
+  assert.equal(child.repeat,'Daily')
+  assert.equal(child.spent,0)
+  assert.equal(child.steps[0].done,false)
+  assert.equal(rows.find(t=>t.done).spent,120)
 })

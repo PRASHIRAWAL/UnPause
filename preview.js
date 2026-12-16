@@ -1,4 +1,4 @@
-﻿import {createServer} from 'node:http'
+import {createServer} from 'node:http'
 import {readFile} from 'node:fs/promises'
 import {api} from './api.js'
 
@@ -13,9 +13,16 @@ function collection(){
   }
   return {
     insertOne:save,find:q=>({toArray:()=>matches(q)}),findOne:q=>matches(q)[0],
-    updateOne(q,update){
+    updateOne(q,update,options={}){
       const row=matches(q)[0]
-      if(row)save({...row,...update.$set})
+      if(row && update.$set)save({...row,...update.$set})
+      if(!row && options.upsert)save(update.$setOnInsert)
+      if(row && update.$set?.purgeAt){
+        const expiry=update.$set.purgeAt
+        setTimeout(()=>{
+          if(rows.get(row._id)?.purgeAt===expiry)rows.delete(row._id)
+        },30000).unref()
+      }
       return {matchedCount:Number(!!row)}
     },
     deleteOne:q=>({deletedCount:Number(rows.delete(matches(q)[0]?._id))})

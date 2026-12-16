@@ -6,10 +6,10 @@ import './style.css'
 import {Sidebar,QuickAdd,Steps,Recovery} from './Workspace'
 import './workspace.css'
 import {Week,Insights} from './CalendarView'
-import {dayKey} from './calendar'
+import {dayKey,nextDue,dueOn} from './calendar'
 import {parseQuick} from './planning'
 
-export type Task={steps?:{title:string,done:boolean}[],_id:string,title:string,description:string,priority:string,due:string,minutes:number,energy:string,spent:number,done:boolean,paused:boolean,notes:string,next:string,link:string,delays:number}
+export type Task={repeat?:string,steps?:{title:string,done:boolean}[],_id:string,title:string,description:string,priority:string,due:string,minutes:number,energy:string,spent:number,done:boolean,paused:boolean,notes:string,next:string,link:string,delays:number}
 const local=(date:Date)=>new Date(+date-date.getTimezoneOffset()*60000).toISOString().slice(0,16)
 const blank=():Task=>({_id:'',title:'',description:'',priority:'Medium',due:parseQuick('').due,minutes:15,energy:'Moderate',spent:0,done:false,paused:false,notes:'',next:'',link:'',delays:0})
 async function api(path:string,method='GET',body?:object){
@@ -43,6 +43,7 @@ function App(){
   const [dark,K]=useState(localStorage.theme==='dark'),[now,N]=useState(Date.now())
   const [calendar,showCalendar]=useState(false)
   const [date,selectDate]=useState('')
+  const [removed,setRemoved]=useState<{task:Task,until:number}[]>([])
   const [queue,setQueue]=useState<string[]>([])
   const [stuck,G]=useState(false)
   async function run(fn:()=>Promise<void>){
@@ -50,7 +51,7 @@ function App(){
     try{await fn()}catch(e){E((e as Error).message)}finally{B(false)}
   }
   function reset(){
-    showCalendar(false);selectDate('');setQueue([]);U(null);T([]);D(blank());M('');Q('');F('All');P('Any priority');R(false);I(0);A(30);H('Moderate')
+    setRemoved([]);showCalendar(false);selectDate('');setQueue([]);U(null);T([]);D(blank());M('');Q('');F('All');P('Any priority');R(false);I(0);A(30);H('Moderate')
   }
   async function reload(){T(await api('tasks'));N(Date.now())}
   useEffect(()=>{
@@ -83,9 +84,24 @@ function App(){
   const today=dayKey(now)
   const selected=date||today
   const shown=(calendar?tasks.filter(t=>dayKey(t.due)===selected):groups[filter as keyof typeof groups]).filter(t=>(priority==='Any priority'||t.priority===priority)&&[t.title,t.description,t.next,t.notes,...(t.steps||[]).map(s=>s.title)].join(' ').toLowerCase().includes(query.toLowerCase())).sort((a,b)=>(calendar?0:Number(a.done)-Number(b.done))||a.due.localeCompare(b.due))
-  function open(view:string,t=blank()){D(t);M(view);E('');G(false);S(Date.now())}
+  function open(view:string,t=blank()){
+    if(view==='New task'&&calendar)t.due=dueOn(selected)
+    D(t);M(view);E('');G(false);S(Date.now())}
   function save(t:Task,method:string,data?:object){
-    run(async()=>{await api('tasks'+(t._id?'/'+t._id:''),method,data);M('');I(0);await reload()})
+    run(async()=>{
+      const path='tasks'+(t._id?'/'+t._id:'')
+      const repeating=t.repeat==='Daily'||t.repeat==='Weekly'
+      const payload=method==='PATCH' && repeating && (data as {done?:boolean})?.done
+        ? {...data,nextDue:nextDue(t)} : data
+      await api(path,method,payload)
+      if(method==='DELETE'){
+        const until=Date.now()+30000
+        setRemoved(list=>[...list.filter(r=>r.until>Date.now()),{task:t,until}])
+        setTimeout(()=>setRemoved(list=>list.filter(r=>r.until!==until||r.task._id!==t._id)),30000)
+      }
+      if(method==='POST'){Q('');P('Any priority');F('All');if(calendar)selectDate(dayKey(t.due))}
+      M('');I(0);await reload()
+    })
   }
   const finish=(done:boolean)=>save(task,'PATCH',{...task,done,seconds:Math.max(0,Math.floor((Date.now()-start)/1000))})
   const context=(t:Task)=><>{t.notes&&<p><small>WHERE YOU STOPPED</small>{t.notes}</p>}{t.next&&<p><small>NEXT STEP</small>{t.next}</p>}{t.link&&<a href={t.link} target="_blank" rel="noreferrer">Open resource <ArrowUpRight/></a>}</>
@@ -129,16 +145,28 @@ function App(){
   {calendar&&<Week tasks={tasks} today={today} selected={selected} choose={key=>selectDate(key===today?'':key)}/>}
   <div className="spread"><h2>{calendar?new Date(selected+'T12:00:00').toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):filter==='All'?'My tasks':filter}</h2><div><label className="search"><Search/><input placeholder="Search tasks" value={query} onChange={e=>Q(e.target.value)}/></label><select aria-label="Priority filter" value={priority} onChange={e=>P(e.target.value)}>{['Any priority','High','Medium','Low'].map(p=><option key={p}>{p}</option>)}</select></div></div>
 
+  {calendar&&<button className="day-add" onClick={()=>open('New task')}><Plus/>Add a task for {new Date(selected+'T12:00:00').toLocaleDateString(undefined,{month:'long',day:'numeric'})}</button>}
   {!shown.length&&<p>{calendar&&!query&&priority==='Any priority'?'No deadlines on this day.':tasks.length?'No tasks match this view.':'Your tasks will appear here.'}</p>}
   {shown.map(t=><div key={t._id} className="row">
     <button disabled={busy} title={t.done?'Reopen':'Complete'} onClick={()=>save(t,'PATCH',{done:!t.done})}>{t.done?<Check/>:<Circle/>}</button>
     <section><button className={t.done?'done':''} onClick={()=>open('Edit task',t)}>{t.title}</button>
     <aside className={overdue(t,now)?'late':''}>{t.paused?'Paused · ':''}{overdue(t,now)?'Overdue · ':''}{new Date(t.due).toLocaleString([], {month:'short',day:'numeric',year:'numeric',hour:'numeric',minute:'2-digit'})} · {t.done?(t.spent?Math.ceil(t.spent/60)+' min tracked vs '+t.minutes+' planned':'Time untracked'):remaining(t)?remaining(t)+' min left · '+t.energy+' energy':'Estimate used up · Edit total minutes'}</aside>
+    {t.repeat&&t.repeat!=='Never'&&<aside className="repeat">↻ Repeats {t.repeat.toLowerCase()}</aside>}
     {!!t.steps?.length&&<aside>{t.steps.filter(s=>s.done).length}/{t.steps.length} subtasks complete</aside>}
     {!t.done&&t.delays>=2&&<button onClick={()=>open('Edit task',t)}>Moved {t.delays} times. Shrink the next step or rethink the deadline →</button>}</section>
     <span className={t.priority}>{t.priority}</span>
     {!t.done&&<button title="Focus" onClick={()=>open('Focus',t)}><Play/></button>}
     <button title="Edit" onClick={()=>open('Edit task',t)}><Pencil/></button><button title="Delete" onClick={()=>open('Delete',t)}><Trash2/></button></div>)}</div></section>
+  {!!removed.length&&<div className="undo-stack" aria-live="polite">
+    {removed.map(({task:t,until})=><div key={t._id}>
+      <strong>Deleted “{t.title}”</strong>
+      <button disabled={busy} onClick={()=>run(async()=>{
+        await api('tasks/'+t._id,'PATCH',{restore:true})
+        setRemoved(list=>list.filter(r=>r.task._id!==t._id))
+        await reload()
+      })}>Undo ({Math.max(0,Math.ceil((until-now)/1000))}s)</button>
+    </div>)}
+  </div>}
   {modal&&<dialog ref={d=>{if(d&&!d.open)d.showModal()}} onCancel={e=>{e.preventDefault();if(modal==='Pause')M('Focus');else if(modal!=='Focus')M('')}}>
   <div className="spread"><h2>{modal}</h2>{modal==='Focus'?<Timer start={start}/>:<button title="Close" onClick={()=>{M(modal==='Pause'?'Focus':'');E('')}}><X/></button>}</div>{alert}
   {modal==='Rescue my day'?<Recovery tasks={tasks} now={now} budget={budget} energy={energy} active={!!active.length} start={list=>{
@@ -147,7 +175,7 @@ function App(){
   }}/>:modal==='Profile'?<>{['Profile','Password'].map(mode=><form key={mode} onSubmit={e=>{
     e.preventDefault();const data=Object.fromEntries(new FormData(e.currentTarget))
     run(async()=>{if(mode==='Profile'){U(await api('me','PUT',data));M('')}else{await api('password','PUT',data);reset()}})
-  }}>{mode==='Profile'?<><label>Name<input name="name" required defaultValue={user.name}/></label><label>Email<input type="email" name="email" required defaultValue={user.email}/></label></>:<><label>Current password<input type="password" name="current" required/></label><label>New password<input type="password" name="password" minLength={8} required/></label></>}<button className="primary" disabled={busy}>{mode==='Profile'?'Save profile':'Change password & sign out'}</button></form>)}</>:modal==='Delete'?<><p>Delete “{task.title}” permanently?</p><button disabled={busy} onClick={()=>save(task,'DELETE')}>Confirm delete</button></>:modal==='Focus'?<>
+  }}>{mode==='Profile'?<><label>Name<input name="name" required defaultValue={user.name}/></label><label>Email<input type="email" name="email" required defaultValue={user.email}/></label></>:<><label>Current password<input type="password" name="current" required/></label><label>New password<input type="password" name="password" minLength={8} required/></label></>}<button className="primary" disabled={busy}>{mode==='Profile'?'Save profile':'Change password & sign out'}</button></form>)}</>:modal==='Delete'?<><p>Delete “{task.title}”? You can undo for 30 seconds.</p><button disabled={busy} onClick={()=>save(task,'DELETE')}>Confirm delete</button></>:modal==='Focus'?<>
   <h2>{task.title}</h2><p>{task.description}</p>{context(task)}
   <Steps focus task={task} change={steps=>D({...task,steps})}/>
   <button onClick={()=>G(!stuck)}>I’m stuck</button>
@@ -161,6 +189,9 @@ function App(){
   <div><label>Priority<select value={task.priority} onChange={e=>update('priority',e.target.value)}>{['High','Medium','Low'].map(p=><option key={p}>{p}</option>)}</select></label>
   <label>Energy<select value={task.energy} onChange={e=>update('energy',e.target.value)}>{levels.map(p=><option key={p}>{p}</option>)}</select></label>
   <label>Total minutes<input type="number" required min="1" max="1440" value={task.minutes||''} onChange={e=>update('minutes',+e.target.value)}/></label></div>
+  {!task.done&&<label>Repeat<select value={task.repeat||'Never'} onChange={e=>update('repeat',e.target.value)}>
+    <option>Never</option><option>Daily</option><option>Weekly</option>
+  </select>{task.repeat&&task.repeat!=='Never'&&<aside>Completing this task creates the next one with a fresh checklist. Missed dates are skipped.</aside>}</label>}
   <label>Due date & time<input type="datetime-local" required value={local(new Date(task.due))} onChange={e=>{if(e.target.value)update('due',new Date(e.target.value).toISOString())}}/></label></>}
   {details}<button disabled={busy} className="primary">{modal==='Pause'?'Save stopping point':'Save task'}</button></form>}</dialog>}
   </main>
