@@ -33,7 +33,10 @@ test('private task lifecycle across two accounts',async t=>{
   assert.deepEqual(await call('GET','tasks'),[])
   for(const m of ['PUT','PATCH','DELETE'])await call(m,path,{...task,done:true,owner:created.owner},404)
   cookie=first
-  await call('PATCH',path,{done:false,seconds:300,next:'Wire up form'})
+  await call('PUT',path,{...task,steps:[{title:'',done:false}]},400)
+  const steps=[{title:'Connect form',done:true}]
+  await call('PATCH',path,{done:false,seconds:300,next:'Wire up form',steps})
+  assert.deepEqual((await call('GET','tasks'))[0].steps,steps)
   for(const days of [1,2])await call('PUT',path,{...task,next:'Wire up form',title:'Edited',due:new Date(Date.now()+days*86400000).toISOString()})
   const [saved]=await call('GET','tasks')
   assert.equal(saved.delays,2)
@@ -55,3 +58,20 @@ test('private task lifecycle across two accounts',async t=>{
   await call('POST','logout',{})
   await call('GET','me',undefined,401)
 })
+
+import {parseQuick,rescue} from './planning.js'
+test('quick add parses local deadlines and preserves title text',()=>{
+  const now=new Date(2026,11,31,20)
+  const result=parseQuick('Finish report tomorrow at 6pm !high 45m',now)
+  assert.deepEqual(result,{title:'Finish report',minutes:45,priority:'High',due:new Date(2027,0,1,18).toISOString()})
+  assert.equal(parseQuick('Review tomorrow meeting notes',now).title,'Review tomorrow meeting notes')
+})
+test('recovery preserves breaks and replaces skipped items',()=>{
+  const items=[30,20,10].map(minutes=>({...task,minutes,spent:0,_id:String(minutes)}))
+  const result=rescue(items,60,'Moderate',Date.now())
+  assert.equal(result.used,50)
+  assert.equal(result.buffer,10)
+  assert.equal(rescue(items,60,'Moderate',Date.now(),['30']).used,30)
+  assert.equal(rescue(items,60,'Low',Date.now()).used,0)
+})
+

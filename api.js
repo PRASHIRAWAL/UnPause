@@ -1,4 +1,4 @@
-﻿import {randomUUID,randomBytes,scrypt,timingSafeEqual,createHash} from 'node:crypto'
+import {randomUUID,randomBytes,scrypt,timingSafeEqual,createHash} from 'node:crypto'
 import {promisify} from 'node:util'
 
 const derive = promisify(scrypt)
@@ -24,6 +24,13 @@ async function verify(user,password){
   const key=await derive(String(password),user?.salt || 'missing',64)
   check(user && timingSafeEqual(key,Buffer.from(user.hash,'hex')),'Incorrect email or password',401)
 }
+function checklist(steps=[]){
+  check(Array.isArray(steps)&&steps.length<=16,'Use up to 16 subtasks')
+  return steps.map(step=>{
+    check(typeof step?.done==='boolean','Invalid subtask')
+    return {title:field(step.title,120),done:step.done}
+  })
+}
 function task(body){
   const due=new Date(body.due)
   check(typeof body.due==='string' && Number.isFinite(+due),'Choose a due date and time')
@@ -32,7 +39,7 @@ function task(body){
     check(['Low','Moderate','High'].includes(body.energy))
   const link=field(body.link??'',1000,0)
   check(!link || (/^https?:\/\//i.test(link)&&URL.canParse(link)),'Use an http or https link')
-  return {energy:body.energy,link,notes:field(body.notes??'',2000,0),next:field(body.next??'',300,0),title:field(body.title,120),description:field(body.description??'',2000,0),
+  return {steps:checklist(body.steps),energy:body.energy,link,notes:field(body.notes??'',2000,0),next:field(body.next??'',300,0),title:field(body.title,120),description:field(body.description??'',2000,0),
     priority:body.priority,due:due.toISOString(),minutes:body.minutes}
 }
 export function api(db){
@@ -106,6 +113,7 @@ export function api(db){
             check(Number.isInteger(body.seconds)&&body.seconds>=0&&body.seconds<=604800)
             changes.spent=old.spent+body.seconds
             changes.paused=!body.done
+            if(body.steps!==undefined)changes.steps=checklist(body.steps)
             changes.notes=field(body.notes??'',2000,0)
             changes.next=field(body.next??'',300,body.done?0:1)
             changes.link=task({...old,link:body.link}).link

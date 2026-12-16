@@ -1,0 +1,38 @@
+﻿main>.workspace{display:grid;grid-template-columns:205px minmax(0,1fr);max-width:1210px;gap:4%;width:94%}
+.sidebar{flex-direction:column;align-items:stretch;position:sticky;top:20px;align-self:start;margin-top:40px;gap:5px}
+.sidebar button{justify-content:start;padding:13px;gap:12px}
+.sidebar .rescue{background:#ffda9e;color:#173f37;margin-bottom:18px;justify-content:center}
+.sidebar b{margin-left:auto;font-weight:500}
+.sidebar aside{border-top:1px solid var(--line);padding:22px 12px;margin-top:10px}
+progress{display:block;width:100%;height:8px;margin:12px 0;accent-color:#489477}
+.quick,.queue,fieldset{border:1px solid var(--line);padding:8px 12px;border-radius:15px;min-width:0}
+.quick{margin:0 0 22px;gap:4px}
+.quick div{min-width:0}
+.quick input{border:0;font-size:16px}
+.quick:focus-within{border-color:#579377}
+.quick aside{padding:4px 6px;overflow-wrap:anywhere}
+.quick button{padding:9px 21px}
+.queue{background:var(--accent);margin-bottom:18px}
+.queue button{justify-content:start;text-align:left}
+.queue .spread{margin:0}
+.board .settings{flex-wrap:wrap}
+.step{display:flex;align-items:center;gap:9px;margin:8px 0}
+.step strong,.step label{flex:1;overflow-wrap:anywhere}
+.step input[type=checkbox]{width:18px;height:18px;accent-color:#205a48;flex:none}
+.recovery label{width:47%}
+.recovery .primary{margin-top:16px;width:100%}
+@media(max-width:1080px){
+main>.workspace{display:block;width:91%}
+.sidebar{position:static;flex-direction:row;margin-top:18px}
+.sidebar button{padding:9px;gap:6px}
+.sidebar .rescue{margin:0}
+.sidebar aside{display:none}
+}
+@media(max-width:560px){
+.quick{margin-top:12px;padding:6px}
+.quick button{padding:8px 12px}
+.board .settings div{gap:5px}
+.board .settings button{gap:3px}
+.board .spread{gap:6px}
+.board .spread h1{max-width:100%}
+}

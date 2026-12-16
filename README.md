@@ -77,3 +77,10 @@ Errors use an error message field. Typical codes are 400 for invalid data, 401 f
 Run `npm test` for planner and HTTP lifecycle tests using Node's test runner and the preview adapter. Set TEST_URL to a running Express origin to exercise a disposable MongoDB test database instead. Tests create accounts. For browser coverage start the preview, run `npx playwright install chromium`, then `npm run e2e`. The browser test checks pause, reload, resume and completion.
 
 The local build and preview API tests have passed. MongoDB integration, Docker and the Playwright test still require verification. No hosted demo or browser screenshots are included yet.
+
+## Planning an interrupted day
+
+- Quick add accepts trailing tokens such as `Finish report tomorrow at 6pm !high 45m`. Review the interpreted deadline before adding. Defaults are 15 minutes, Medium priority, Moderate energy and the next local 6 pm. Today shows unfinished work due on the local calendar day.
+- Create or edit a task to add up to 16 subtasks. The optional API field `steps` is an array of objects with title (1–120 characters) and done (boolean). Include the list on full replacement. Focus saves checklist changes on pause or completion.
+- Open Rescue my day, choose 5–720 minutes and an energy level. The planner reserves one sixth of the window rounded up, then takes ranked tasks that fit the remaining time. Skip a suggestion to refill the window. Starting a plan opens the first task. The queue is temporary and clears on refresh or sign-out. No deadlines change.
+- Workspace.tsx contains the dashboard controls. planning.js handles quick entry and recovery selection. For a second temporary preview, set PREVIEW_DIR to a separate output directory for both build and preview and set PREVIEW_PORT for the preview server.

@@ -36,8 +36,9 @@ export function preview(){
       const type={'/':'text/html','/app.css':'text/css','/app.js':'text/javascript'}[req.url]
       if(!type)throw Error()
       res.setHeader('Content-Type',type+'; charset=utf-8')
-      res.end(await readFile('dist'+(req.url==='/'?'/index.html':req.url)))
+      res.end(await readFile((process.env.PREVIEW_DIR||'dist')+(req.url==='/'?'/index.html':req.url)))
     }catch{res.writeHead(400).end()}
   })
 }
-if(process.argv[1]?.endsWith('preview.js')) preview().listen(4173,'127.0.0.1')
+if(process.argv[1]?.endsWith('preview.js')) preview().listen(Number(process.env.PREVIEW_PORT||4173),'127.0.0.1')
+

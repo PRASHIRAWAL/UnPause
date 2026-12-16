@@ -3,3 +3,4 @@ dist/
 .env
 offline.cjs
 *.log
+dist-next/
